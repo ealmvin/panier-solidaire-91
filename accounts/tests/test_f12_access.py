@@ -95,3 +95,11 @@ def test_f12_logout_requires_post(client, merchant):
     response = client.post(reverse("accounts:logout"))
     assert response.status_code == 302
     assert "_auth_user_id" not in client.session
+
+
+@pytest.mark.django_db
+def test_f12_login_email_is_case_insensitive(client, merchant):
+    response = client.post(
+        reverse("accounts:login"), {"username": merchant.email.upper(), "password": "motdepasse-solide-91"}
+    )
+    assert response.status_code == 302
