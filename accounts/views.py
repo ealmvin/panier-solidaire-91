@@ -15,7 +15,13 @@ class LoginView(auth_views.LoginView):
     redirect_authenticated_user = True
 
 
-@roles_allowed(Role.MERCHANT, Role.CHARITY, Role.COORDINATOR)
+ALL_ROLES = (Role.MERCHANT, Role.CHARITY, Role.COORDINATOR)
+
+# B-01 : la vue de déconnexion de Django ne déclare aucun profil, le refus par défaut la bloquait (403).
+logout_view = roles_allowed(*ALL_ROLES)(auth_views.LogoutView.as_view())
+
+
+@roles_allowed(*ALL_ROLES)
 def home(request):
     """Redirige chaque profil vers son écran principal."""
     target = HOME_BY_ROLE.get(request.user.role)
