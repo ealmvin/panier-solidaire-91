@@ -1,0 +1,7 @@
+Bonjour,
+
+{{ organization.name }} ({{ organization.get_type_display|lower }}, {{ organization.city }}) demande à rejoindre la plateforme.
+
+Contact : {{ user.first_name }} {{ user.last_name }} – {{ user.email }} – {{ user.phone }}
+
+Validez ou refusez cette inscription depuis l'écran « Inscriptions » de la coordination.

@@ -21,6 +21,7 @@ ignore = ["S101"]
 DJANGO_SETTINGS_MODULE = "config.settings_test"
 python_files = ["test_*.py"]
 addopts = "-q"
+filterwarnings = ["ignore:No directory at:UserWarning"]
 
 [tool.coverage.run]
 source = ["accounts", "organizations", "lots", "certificates", "notifications"]

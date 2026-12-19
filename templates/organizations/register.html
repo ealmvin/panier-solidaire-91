@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Demander l'inscription{% endblock %}
+{% block content %}
+<h1>Rejoindre le réseau</h1>
+<p>Commerces et associations de l'Essonne : remplissez ce formulaire, la coordination valide votre inscription sous 48 heures ouvrées.</p>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <fieldset>
+    <legend>Votre structure</legend>
+    {% include "includes/field.html" with field=form.type %}
+    {% include "includes/field.html" with field=form.name %}
+    {% include "includes/field.html" with field=form.address %}
+    {% include "includes/field.html" with field=form.postal_code %}
+    {% include "includes/field.html" with field=form.city %}
+    {% include "includes/field.html" with field=form.phone %}
+    {% include "includes/field.html" with field=form.has_cold_vehicle %}
+  </fieldset>
+  <fieldset>
+    <legend>Votre compte</legend>
+    {% include "includes/field.html" with field=form.first_name %}
+    {% include "includes/field.html" with field=form.last_name %}
+    {% include "includes/field.html" with field=form.email %}
+    {% include "includes/field.html" with field=form.password1 %}
+    {% include "includes/field.html" with field=form.password2 %}
+  </fieldset>
+  {% include "includes/field.html" with field=form.consent %}
+  <button type="submit">Envoyer ma demande</button>
+</form>
+<p>Déjà inscrit ? <a href="{% url 'accounts:login' %}">Se connecter</a></p>
+{% endblock %}

@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Demande envoyée{% endblock %}
+{% block content %}
+<h1>Demande envoyée</h1>
+<p>Merci. La coordination du Panier Solidaire 91 va vérifier votre inscription et vous préviendra par e-mail.</p>
+<p>Vous pouvez déjà <a href="{% url 'accounts:login' %}">vous connecter</a> pour suivre l'état de votre demande.</p>
+{% endblock %}

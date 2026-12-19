@@ -18,4 +18,5 @@
   <input type="hidden" name="next" value="{{ next }}">
   <button type="submit">Se connecter</button>
 </form>
+<p>Pas encore de compte ? <a href="{% url 'organizations:register' %}">Demander l'inscription de votre structure</a></p>
 {% endblock %}
