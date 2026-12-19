@@ -17,6 +17,23 @@ export $(grep -v '^#' .env | xargs)
 python manage.py migrate
 ```
 
+## Comptes de démonstration
+
+```bash
+python manage.py seed_demo          # refuse hors DEBUG ; --force en recette
+```
+
+Mot de passe commun : `demo-panier-91` (modifiable avec `--password`).
+
+| Profil | E-mail | Structure |
+|---|---|---|
+| Coordination | coordination@demo.panier91.fr | Hélène Vasseur (pas de structure) |
+| Commerce validé | boulangerie@demo.panier91.fr | Boulangerie Ferrier, Corbeil-Essonnes |
+| Commerce validé | supermarche@demo.panier91.fr | Supermarché Les Arcades, Évry-Courcouronnes |
+| Commerce en attente | primeur@demo.panier91.fr | Primeur Bio d'Essonne, Massy |
+| Association | association@demo.panier91.fr | Accueil Fraternel de Corbeil (sans véhicule frigorifique) |
+| Association | relais@demo.panier91.fr | Le Relais Alimentaire de Grigny (véhicule frigorifique) |
+
 ## Lancement
 
 ```bash
