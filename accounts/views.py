@@ -6,6 +6,7 @@ from .models import Role
 
 HOME_BY_ROLE = {
     Role.CHARITY: "accounts:charity_home",
+    Role.COORDINATOR: "organizations:pending_list",
 }
 
 

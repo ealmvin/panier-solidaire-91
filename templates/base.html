@@ -15,6 +15,9 @@
     {% if user.is_authenticated %}
     <nav aria-label="Menu principal">
       <ul>
+        {% if user.role == "COORDINATOR" %}
+        <li><a href="{% url 'organizations:pending_list' %}">Inscriptions</a></li>
+        {% endif %}
         <li>
           <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="link" type="submit">Se déconnecter</button></form>
         </li>

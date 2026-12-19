@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Inscriptions en attente{% endblock %}
+{% block content %}
+<h1>Inscriptions en attente</h1>
+{% if pending %}
+<p>{{ pending|length }} demande{{ pending|length|pluralize }} à traiter, de la plus ancienne à la plus récente.</p>
+{% for org in pending %}
+<article class="card">
+  <h2><a href="{% url 'organizations:review' org.pk %}">{{ org.name }}</a></h2>
+  <p>{{ org.get_type_display }} · {{ org.city }} · demandée le {{ org.created_at|date:"j F Y à H:i" }}</p>
+</article>
+{% endfor %}
+{% else %}
+<p>Aucune inscription en attente.</p>
+{% endif %}
+{% if recent %}
+<h2>Dernières décisions</h2>
+<table>
+  <caption class="helptext">Les dix dernières inscriptions traitées</caption>
+  <thead><tr><th scope="col">Structure</th><th scope="col">Décision</th><th scope="col">Par</th><th scope="col">Le</th></tr></thead>
+  <tbody>
+  {% for org in recent %}
+  <tr><td>{{ org.name }}</td><td>{{ org.get_status_display }}</td><td>{{ org.reviewed_by.get_full_name|default:org.reviewed_by.email }}</td><td>{{ org.reviewed_at|date:"j/m/Y H:i" }}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

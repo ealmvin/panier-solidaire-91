@@ -69,3 +69,21 @@ class RegistrationForm(forms.ModelForm):
             except forms.ValidationError as error:
                 self.add_error("password1", error)
         return cleaned
+
+
+class ReviewForm(forms.Form):
+    """F-08 : décision de la coordination sur une inscription."""
+
+    decision = forms.ChoiceField(choices=[("approve", "Valider"), ("reject", "Refuser")])
+    reason = forms.CharField(
+        label="Motif du refus",
+        required=False,
+        widget=forms.Textarea(attrs={"rows": 3}),
+        help_text="Obligatoire en cas de refus ; il est communiqué à la structure.",
+    )
+
+    def clean(self):
+        cleaned = super().clean()
+        if cleaned.get("decision") == "reject" and not cleaned.get("reason", "").strip():
+            self.add_error("reason", "Indiquez le motif du refus.")
+        return cleaned

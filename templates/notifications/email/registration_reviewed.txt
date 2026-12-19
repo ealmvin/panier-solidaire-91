@@ -1,0 +1,10 @@
+Bonjour,
+{% if organization.status == "APPROVED" %}
+L'inscription de {{ organization.name }} sur la plateforme du Panier Solidaire 91 est validée. Vous pouvez dès maintenant vous connecter{% if organization.type == "MERCHANT" %} et déclarer vos lots{% endif %}.
+{% else %}
+L'inscription de {{ organization.name }} sur la plateforme du Panier Solidaire 91 n'a pas été retenue.
+
+Motif : {{ organization.rejection_reason }}
+
+Pour toute question, répondez à la coordination du Panier Solidaire 91.
+{% endif %}

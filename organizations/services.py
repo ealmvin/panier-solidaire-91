@@ -1,4 +1,5 @@
 from django.db import transaction
+from django.utils import timezone
 
 from accounts.models import Role, User
 from notifications.services import notifier
@@ -34,3 +35,30 @@ def register_organization(organization: Organization, *, email, password, first_
         )
     )
     return user
+
+
+class AlreadyReviewed(Exception):
+    pass
+
+
+@transaction.atomic
+def review_organization(organization: Organization, *, approve: bool, actor: User, reason: str = "") -> Organization:
+    """F-08 : valide ou refuse une inscription PENDING ; la décision est tracée (qui, quand)."""
+    locked = Organization.objects.select_for_update().get(pk=organization.pk)
+    if locked.status != OrganizationStatus.PENDING:
+        raise AlreadyReviewed(f"L'inscription de {locked.name} a déjà été traitée.")
+    locked.status = OrganizationStatus.APPROVED if approve else OrganizationStatus.REJECTED
+    locked.reviewed_at = timezone.now()
+    locked.reviewed_by = actor
+    locked.rejection_reason = "" if approve else reason
+    locked.save(update_fields=["status", "reviewed_at", "reviewed_by", "rejection_reason"])
+    members = list(locked.members.filter(is_active=True).values_list("email", flat=True))
+    transaction.on_commit(
+        lambda: notifier.send(
+            members,
+            "Votre inscription est validée" if approve else "Votre inscription n'a pas été retenue",
+            "notifications/email/registration_reviewed.txt",
+            {"organization": locked},
+        )
+    )
+    return locked

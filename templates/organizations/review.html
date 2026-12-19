@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Inscription de {{ organization.name }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'organizations:pending_list' %}">← Inscriptions</a></p>
+<h1>{{ organization.name }}</h1>
+<dl class="summary">
+  <dt>Type</dt><dd>{{ organization.get_type_display }}</dd>
+  <dt>Statut</dt><dd>{{ organization.get_status_display }}</dd>
+  <dt>Adresse</dt><dd>{{ organization.address }}, {{ organization.postal_code }} {{ organization.city }}</dd>
+  <dt>Téléphone</dt><dd>{{ organization.phone }}</dd>
+  {% if organization.type == "CHARITY" %}<dt>Véhicule frigorifique</dt><dd>{{ organization.has_cold_vehicle|yesno:"Oui,Non" }}</dd>{% endif %}
+  <dt>Demandée le</dt><dd>{{ organization.created_at|date:"j F Y à H:i" }}</dd>
+  {% for member in members %}<dt>Contact</dt><dd>{{ member.get_full_name }} – {{ member.email }}{% if member.phone %} – {{ member.phone }}{% endif %}</dd>{% endfor %}
+  {% if organization.reviewed_at %}<dt>Traitée</dt><dd>le {{ organization.reviewed_at|date:"j F Y à H:i" }} par {{ organization.reviewed_by.get_full_name|default:organization.reviewed_by.email }}</dd>{% endif %}
+</dl>
+{% if organization.status == "PENDING" %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% include "includes/field.html" with field=form.reason %}
+  <div class="actions">
+    <button type="submit" name="decision" value="approve">Valider l'inscription</button>
+    <button type="submit" name="decision" value="reject" class="danger">Refuser</button>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
