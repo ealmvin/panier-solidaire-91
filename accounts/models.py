@@ -20,6 +20,10 @@ class UserManager(BaseUserManager):
         user.save(using=self._db)
         return user
 
+    def get_by_natural_key(self, username):
+        # B-02 : les smartphones mettent souvent une majuscule à la première lettre de l'e-mail.
+        return self.get(**{f"{self.model.USERNAME_FIELD}__iexact": username})
+
     def create_superuser(self, email, password=None, **extra_fields):
         extra_fields.setdefault("role", Role.COORDINATOR)
         extra_fields.setdefault("is_staff", True)
