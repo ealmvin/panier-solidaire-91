@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Connexion{% endblock %}
+{% block content %}
+<h1>Connexion</h1>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  <div class="field">
+    <label for="{{ form.username.id_for_label }}">Adresse e-mail</label>
+    {{ form.username.errors }}
+    <input type="email" name="username" id="{{ form.username.id_for_label }}" value="{{ form.username.value|default_if_none:'' }}" autocomplete="email" required autofocus>
+  </div>
+  <div class="field">
+    <label for="{{ form.password.id_for_label }}">Mot de passe</label>
+    {{ form.password.errors }}
+    <input type="password" name="password" id="{{ form.password.id_for_label }}" autocomplete="current-password" required>
+  </div>
+  <input type="hidden" name="next" value="{{ next }}">
+  <button type="submit">Se connecter</button>
+</form>
+{% endblock %}

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Inscription en attente{% endblock %}
+{% block content %}
+{% if organization and organization.status == "PENDING" %}
+<h1>Votre inscription est en attente</h1>
+<p>La coordination du Panier Solidaire 91 doit valider <strong>{{ organization.name }}</strong> avant que vous puissiez déclarer ou réserver des lots. Vous recevrez un e-mail dès que ce sera fait.</p>
+{% elif organization and organization.status == "REJECTED" %}
+<h1>Inscription refusée</h1>
+<p>L'inscription de <strong>{{ organization.name }}</strong> a été refusée.</p>
+{% if organization.rejection_reason %}<p>Motif : {{ organization.rejection_reason }}</p>{% endif %}
+<p>Pour toute question, contactez la coordination du Panier Solidaire 91.</p>
+{% else %}
+<h1>Accès suspendu</h1>
+<p>Votre structure ne peut pas utiliser cette fonction pour le moment. Contactez la coordination du Panier Solidaire 91.</p>
+{% endif %}
+{% endblock %}

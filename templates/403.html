@@ -1,0 +1,7 @@
+{% extends "base.html" %}
+{% block title %}Accès refusé{% endblock %}
+{% block content %}
+<h1>Accès refusé</h1>
+<p>Cette page n'est pas accessible avec votre profil.</p>
+<p><a href="{% url 'accounts:home' %}">Revenir à l'accueil</a></p>
+{% endblock %}

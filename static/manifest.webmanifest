@@ -1,0 +1,10 @@
+{
+  "name": "Le Panier Solidaire 91",
+  "short_name": "Panier 91",
+  "lang": "fr",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#f7f7f4",
+  "theme_color": "#1f6f43",
+  "icons": [{ "src": "/static/icon.svg", "sizes": "any", "type": "image/svg+xml" }]
+}
