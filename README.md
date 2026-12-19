@@ -1,0 +1,42 @@
+# Le Panier Solidaire 91 – MVP
+
+Plateforme de dons alimentaires entre commerces et associations de l'Essonne.
+Monolithe modulaire Django 5.2 LTS, rendu côté serveur, PostgreSQL.
+
+## Installation
+
+Prérequis : Python 3.12 ou plus, PostgreSQL 14 ou plus.
+
+```bash
+python -m venv .venv
+source .venv/bin/activate
+pip install -r requirements-dev.txt
+cp .env.example .env          # puis adapter les valeurs
+createdb panier               # ou utiliser DATABASE_URL vers une base existante
+export $(grep -v '^#' .env | xargs)
+python manage.py migrate
+```
+
+## Lancement
+
+```bash
+python manage.py runserver
+```
+
+## Tests et qualité
+
+```bash
+pytest --cov                  # tests et couverture
+ruff check . && ruff format --check .
+pip-audit -r requirements.txt
+```
+
+## Modules
+
+| Module | Rôle | Fonctionnalités |
+|---|---|---|
+| `accounts` | Utilisateurs, profils, contrôle d'accès | F-12 |
+| `organizations` | Commerces et associations, inscriptions | F-08, F-13 |
+| `lots` | Lots, réservations, historique | F-01 à F-07, F-09, F-11 |
+| `certificates` | Attestations de don | F-10 |
+| `notifications` | E-mails | F-14 |

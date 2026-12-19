@@ -1,0 +1,53 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  quality:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: panier
+          POSTGRES_PASSWORD: panier
+          POSTGRES_DB: panier
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U panier"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DATABASE_URL: postgres://panier:panier@localhost:5432/panier
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: pip install -r requirements-dev.txt
+      - name: Lint (QR-01)
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Migrations à jour
+        run: DJANGO_DEBUG=true python manage.py makemigrations --check --dry-run
+      - name: Tests et couverture (QR-03, QR-04)
+        run: pytest --cov --cov-report=term-missing:skip-covered --cov-fail-under=80
+      - name: Audit des dépendances (QR-06)
+        run: pip-audit -r requirements.txt
+
+  commits:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Messages de commit conventionnels (QR-11)
+        uses: wagoid/commitlint-github-action@v6
