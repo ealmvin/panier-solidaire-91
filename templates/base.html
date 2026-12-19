@@ -15,7 +15,10 @@
     {% if user.is_authenticated %}
     <nav aria-label="Menu principal">
       <ul>
-        {% if user.role == "COORDINATOR" %}
+        {% if user.role == "MERCHANT" %}
+        <li><a href="{% url 'lots:merchant_lot_list' %}">Mes lots</a></li>
+        <li><a href="{% url 'lots:declare' %}">Déclarer un lot</a></li>
+        {% elif user.role == "COORDINATOR" %}
         <li><a href="{% url 'organizations:pending_list' %}">Inscriptions</a></li>
         {% endif %}
         <li>

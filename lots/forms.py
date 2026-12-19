@@ -1,0 +1,64 @@
+"""F-01 : déclaration d'un lot en trois écrans."""
+
+from decimal import Decimal
+
+from django import forms
+
+from .models import ExpiryType, FoodCategory, QuantityUnit, StorageType
+
+DATETIME_FORMAT = "%Y-%m-%dT%H:%M"
+
+
+class LotWhatForm(forms.Form):
+    """Écran 1 : quoi ?"""
+
+    category = forms.ChoiceField(label="Nature", choices=FoodCategory.choices)
+    description = forms.CharField(label="Description", max_length=200, help_text="Par exemple : pain de la veille")
+    quantity = forms.IntegerField(label="Quantité", min_value=1, max_value=100000)
+    unit = forms.ChoiceField(label="Unité", choices=QuantityUnit.choices)
+    weight_kg = forms.DecimalField(
+        label="Poids estimé (kg)", min_value=Decimal("0.001"), max_digits=8, decimal_places=3
+    )
+    declared_value = forms.DecimalField(
+        label="Valeur déclarée (€)",
+        min_value=Decimal("0"),
+        max_digits=9,
+        decimal_places=2,
+        help_text="Valeur des produits donnés, reprise dans l'attestation de don.",
+    )
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        for name in ("quantity", "weight_kg", "declared_value"):
+            self.fields[name].widget.attrs["inputmode"] = "decimal"
+        self.fields["weight_kg"].widget.attrs["step"] = "0.001"
+        self.fields["declared_value"].widget.attrs["step"] = "0.01"
+
+
+class LotStorageForm(forms.Form):
+    """Écran 2 : conservation et date limite."""
+
+    storage_type = forms.ChoiceField(label="Conservation", choices=StorageType.choices, widget=forms.RadioSelect)
+    expiry_type = forms.ChoiceField(label="Type de date", choices=ExpiryType.choices, widget=forms.RadioSelect)
+    expiry_date = forms.DateField(
+        label="Date limite", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d")
+    )
+
+
+class LotPickupForm(forms.Form):
+    """Écran 3 : créneau de retrait."""
+
+    pickup_start = forms.DateTimeField(
+        label="Début du retrait",
+        input_formats=[DATETIME_FORMAT],
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format=DATETIME_FORMAT),
+    )
+    pickup_end = forms.DateTimeField(
+        label="Fin du retrait",
+        input_formats=[DATETIME_FORMAT],
+        widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format=DATETIME_FORMAT),
+    )
+
+
+STEPS = {1: LotWhatForm, 2: LotStorageForm, 3: LotPickupForm}
+STEP_TITLES = {1: "Quoi ?", 2: "Conservation", 3: "Retrait"}

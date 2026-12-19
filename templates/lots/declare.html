@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block title %}Déclarer un lot – étape {{ step }}{% endblock %}
+{% block content %}
+<h1>Déclarer un lot</h1>
+<p class="steps">Étape {{ step }} sur {{ steps }} : {{ title }}</p>
+{% if summary %}
+<section class="card" aria-labelledby="recap">
+  <h2 id="recap">Récapitulatif</h2>
+  <p>{{ summary.category }} : {{ summary.what }} <a href="{% url 'lots:declare' %}?reprendre">Modifier</a></p>
+  <p>Conservation {{ summary.storage|lower }} · {{ summary.expiry }} <a href="{% url 'lots:declare_step' 2 %}">Modifier</a></p>
+</section>
+{% endif %}
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+  <div class="actions">
+    <button type="submit">{% if step == steps %}Déclarer le lot{% else %}Continuer{% endif %}</button>
+    {% if step > 1 %}<a class="button secondary" href="{% if step == 2 %}{% url 'lots:declare' %}?reprendre{% else %}{% url 'lots:declare_step' step|add:'-1' %}{% endif %}">Retour</a>{% endif %}
+  </div>
+</form>
+{% endblock %}

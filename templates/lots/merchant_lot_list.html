@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Mes lots{% endblock %}
+{% block content %}
+<h1>Mes lots</h1>
+<p><a class="button" href="{% url 'lots:declare' %}">Déclarer un lot</a></p>
+{% for lot in lots %}
+<article class="card">
+  <h2><a href="{% url 'lots:merchant_lot_detail' lot.pk %}">{{ lot.description }}</a></h2>
+  <p><span class="badge badge-{{ lot.status }}">{{ lot.get_status_display }}</span></p>
+  <p>Retrait le {{ lot.pickup_start|date:"l j F" }} de {{ lot.pickup_start|time:"H:i" }} à {{ lot.pickup_end|time:"H:i" }}{% if lot.pickup_end|date:"Ymd" != lot.pickup_start|date:"Ymd" %} (le {{ lot.pickup_end|date:"j F" }}){% endif %}</p>
+  {% with reservation=lot.current_reservations|first %}
+  {% if reservation %}
+  <p>{% if lot.status == "COLLECTED" %}Collecté par {{ reservation.charity.name }} le {{ reservation.collected_at|date:"j F à H:i" }}{% else %}Réservé par {{ reservation.charity.name }} le {{ reservation.reserved_at|date:"j F à H:i" }}{% endif %}</p>
+  {% endif %}
+  {% endwith %}
+</article>
+{% empty %}
+<p>Vous n'avez encore déclaré aucun lot.</p>
+{% endfor %}
+{% endblock %}

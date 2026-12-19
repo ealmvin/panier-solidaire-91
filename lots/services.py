@@ -4,9 +4,13 @@ Toutes les transitions de statut passent par `transition` (P3, §3.3) : une tran
 absente de la table lève `InvalidTransition`, et chaque transition crée un `LotEvent`.
 """
 
-from django.db import transaction
+from datetime import date, datetime, timedelta
+from decimal import Decimal
 
-from .models import Lot, LotEvent, LotStatus
+from django.db import transaction
+from django.utils import timezone
+
+from .models import ExpiryType, Lot, LotEvent, LotStatus
 
 S = LotStatus
 
@@ -49,3 +53,71 @@ def transition(lot: Lot, to_status: str, actor) -> Lot:
     LotEvent.objects.create(lot=locked, from_status=from_status, to_status=to_status, actor=actor)
     lot.status = to_status
     return locked
+
+
+class LotValidationError(Exception):
+    """Règle métier non respectée lors de la déclaration ; `field` désigne le champ fautif."""
+
+    def __init__(self, message: str, field: str | None = None):
+        self.field = field
+        super().__init__(message)
+
+
+def validate_lot_rules(
+    *, expiry_type: str, expiry_date: date, pickup_start: datetime, pickup_end: datetime, now: datetime | None = None
+) -> None:
+    """Règles de F-01 et de la garde « → AVAILABLE » (P3, §3.3)."""
+    now = now or timezone.now()
+    if pickup_end <= pickup_start:
+        raise LotValidationError("La fin du créneau doit être après son début.", "pickup_end")
+    if pickup_end <= now:
+        raise LotValidationError("Le créneau de retrait est déjà terminé.", "pickup_end")
+    if expiry_type == ExpiryType.USE_BY and timezone.localdate(pickup_end) > expiry_date:
+        raise LotValidationError(
+            "Le créneau finit après la DLC : une denrée ne peut pas être donnée après sa date limite de consommation.",
+            "pickup_end",
+        )
+
+
+@transaction.atomic
+def declare_lot(user, **data) -> Lot:
+    """F-01 : crée un lot AVAILABLE pour la structure APPROVED de l'utilisateur, et trace sa naissance."""
+    organization = user.organization
+    if organization is None or not organization.is_approved:
+        raise LotValidationError("Votre structure doit être validée par la coordination pour déclarer un lot.")
+    validate_lot_rules(
+        expiry_type=data["expiry_type"],
+        expiry_date=data["expiry_date"],
+        pickup_start=data["pickup_start"],
+        pickup_end=data["pickup_end"],
+    )
+    lot = Lot.objects.create(merchant=organization, created_by=user, status=LotStatus.AVAILABLE, **data)
+    record_creation(lot, user)
+    return lot
+
+
+def last_lot_initial(organization, today: date | None = None) -> dict:
+    """Valeurs préremplies depuis le dernier lot du commerce (F-01), dates recalées sur aujourd'hui."""
+    last = Lot.objects.filter(merchant=organization).order_by("-created_at").first()
+    if last is None:
+        return {}
+    today = today or timezone.localdate()
+    shelf_days = max((last.expiry_date - timezone.localdate(last.created_at)).days, 0)
+    start_local = timezone.localtime(last.pickup_start)
+    duration = last.pickup_end - last.pickup_start
+    pickup_start = timezone.make_aware(datetime.combine(today, start_local.time().replace(second=0, microsecond=0)))
+    if pickup_start + duration <= timezone.now():
+        pickup_start += timedelta(days=1)
+    return {
+        "category": last.category,
+        "description": last.description,
+        "quantity": last.quantity,
+        "unit": last.unit,
+        "weight_kg": last.weight_kg,
+        "declared_value": Decimal(last.declared_value_cents) / 100,
+        "storage_type": last.storage_type,
+        "expiry_type": last.expiry_type,
+        "expiry_date": today + timedelta(days=shelf_days),
+        "pickup_start": timezone.localtime(pickup_start),
+        "pickup_end": timezone.localtime(pickup_start + duration),
+    }

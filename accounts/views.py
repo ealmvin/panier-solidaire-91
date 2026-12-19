@@ -5,6 +5,7 @@ from .access import roles_allowed
 from .models import Role
 
 HOME_BY_ROLE = {
+    Role.MERCHANT: "lots:merchant_lot_list",
     Role.CHARITY: "accounts:charity_home",
     Role.COORDINATOR: "organizations:pending_list",
 }

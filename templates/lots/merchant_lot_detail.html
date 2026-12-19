@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}{{ lot.description }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'lots:merchant_lot_list' %}">← Mes lots</a></p>
+<h1>{{ lot.description }}</h1>
+<p><span class="badge badge-{{ lot.status }}">{{ lot.get_status_display }}</span></p>
+<dl class="summary">
+  <dt>Nature</dt><dd>{{ lot.get_category_display }}</dd>
+  <dt>Quantité</dt><dd>{{ lot.quantity }} {{ lot.get_unit_display }}</dd>
+  <dt>Poids estimé</dt><dd>{{ lot.weight_kg.normalize }} kg</dd>
+  <dt>Valeur déclarée</dt><dd>{{ lot.declared_value_euros|floatformat:2 }} €</dd>
+  <dt>Conservation</dt><dd>{{ lot.get_storage_type_display }}</dd>
+  <dt>{% if lot.expiry_type == "USE_BY" %}DLC{% else %}DDM{% endif %}</dt><dd>{{ lot.expiry_date|date:"j F Y" }}</dd>
+  <dt>Retrait</dt><dd>du {{ lot.pickup_start|date:"j F à H:i" }} au {{ lot.pickup_end|date:"j F à H:i" }}</dd>
+  {% with reservation=lot.current_reservations|first %}{% if reservation %}<dt>Association</dt><dd>{{ reservation.charity.name }}</dd>{% endif %}{% endwith %}
+</dl>
+<h2>Historique</h2>
+<ol>
+  {% for event in events %}
+  <li>{{ event.created_at|date:"j F à H:i" }} : {{ event.get_to_status_display }}{% if event.actor %} ({{ event.actor.get_full_name|default:event.actor.email }}){% endif %}</li>
+  {% endfor %}
+</ol>
+{% endblock %}
