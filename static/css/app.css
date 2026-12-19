@@ -52,3 +52,5 @@ fieldset { border: 1px solid var(--line); border-radius: 6px; margin: 0 0 1rem; 
 legend { font-weight: 700; padding: 0 0.25rem; }
 table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); }
+fieldset.field > div > div { margin: 0.25rem 0; }
+fieldset.field label { display: inline; font-weight: normal; }
