@@ -1,5 +1,5 @@
 # Versions figées (QR-06). Mettre à jour avec pip-audit et Dependabot.
-Django==5.2.20
+Django==6.1.4
 psycopg[binary]==3.3.10
 dj-database-url==3.2.0
 whitenoise==6.12.0
