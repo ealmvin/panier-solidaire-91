@@ -96,6 +96,16 @@ def test_f05_cold_lot_is_refused_without_cold_vehicle(merchant, make_lot, charit
 
 
 @pytest.mark.django_db
+def test_f05_isothermal_bag_allows_chilled_but_not_frozen(merchant, make_lot, isothermal_charity_user):
+    chilled, frozen = make_lot(merchant, storage_type="CHILLED"), make_lot(merchant, storage_type="FROZEN")
+    assert reserve_lot(chilled, isothermal_charity_user).lot == chilled
+    with pytest.raises(ReservationError, match="surgelé"):
+        reserve_lot(frozen, isothermal_charity_user)
+    frozen.refresh_from_db()
+    assert frozen.status == LotStatus.AVAILABLE
+
+
+@pytest.mark.django_db
 def test_f05_lot_no_longer_available_is_refused(merchant, make_lot, charity_user):
     now = timezone.now()
     over = make_lot(merchant, pickup_start=now - timedelta(hours=3), pickup_end=now - timedelta(minutes=1))

@@ -4,7 +4,7 @@ from django.utils import timezone
 from accounts.models import Role, User
 from notifications.services import notifier
 
-from .models import Organization, OrganizationStatus, OrganizationType
+from .models import ColdTransport, Organization, OrganizationStatus, OrganizationType
 
 ROLE_BY_TYPE = {OrganizationType.MERCHANT: Role.MERCHANT, OrganizationType.CHARITY: Role.CHARITY}
 
@@ -14,7 +14,7 @@ def register_organization(organization: Organization, *, email, password, first_
     """F-13 : crée la structure PENDING et son premier utilisateur, puis prévient la coordination."""
     organization.status = OrganizationStatus.PENDING
     if organization.type != OrganizationType.CHARITY:
-        organization.has_cold_vehicle = False
+        organization.cold_transport = ColdTransport.NONE
     organization.save()
     user = User.objects.create_user(
         email=email,

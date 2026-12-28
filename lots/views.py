@@ -120,7 +120,7 @@ def merchant_lot_detail(request, pk):
 
 @roles_allowed(Role.CHARITY, approved_organization=True)
 def available_lot_list(request):
-    """F-04 / UC-ASSO-01 : consulter les lots disponibles compatibles avec notre véhicule."""
+    """F-04 / UC-ASSO-01 : consulter les lots disponibles compatibles avec notre équipement."""
     organization = request.user.organization
     context = {"lots": available_lots_for(organization), "organization": organization}
     return render(request, "lots/available_lot_list.html", context)

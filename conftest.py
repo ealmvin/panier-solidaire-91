@@ -51,7 +51,14 @@ def cold_charity_org(make_org):
     from organizations.models import OrganizationType
 
     return make_org(
-        name="Le Relais Alimentaire de Grigny", type=OrganizationType.CHARITY, city="Grigny", has_cold_vehicle=True
+        name="Le Relais Alimentaire de Grigny", type=OrganizationType.CHARITY, city="Grigny", cold_transport="VEHICLE"
+    )
+
+
+@pytest.fixture
+def isothermal_charity_user(make_org, make_user):
+    return make_user(
+        "CHARITY", make_org(name="Épicerie solidaire du Champtier", type="CHARITY", cold_transport="ISOTHERMAL")
     )
 
 

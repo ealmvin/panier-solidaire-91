@@ -59,17 +59,29 @@ def test_f13_coordination_is_notified(client, coordinator):
 
 
 @pytest.mark.django_db
-def test_f13_merchant_cannot_declare_cold_vehicle(client):
-    client.post(URL, payload(has_cold_vehicle="on"))
-    assert Organization.objects.get().has_cold_vehicle is False
+def test_f13_merchant_cold_transport_is_ignored(client):
+    client.post(URL, payload(cold_transport="VEHICLE"))
+    assert Organization.objects.get().cold_transport == "NONE"
 
 
 @pytest.mark.django_db
-def test_f13_charity_keeps_cold_vehicle(client):
-    client.post(URL, payload(type="CHARITY", name="Le Relais Alimentaire de Grigny", has_cold_vehicle="on"))
-    org = Organization.objects.get()
-    assert org.has_cold_vehicle is True
+@pytest.mark.parametrize("equipment", ["NONE", "ISOTHERMAL", "VEHICLE"])
+def test_f13_charity_keeps_cold_transport(client, equipment):
+    client.post(URL, payload(type="CHARITY", name="Le Relais Alimentaire de Grigny", cold_transport=equipment))
+    assert Organization.objects.get().cold_transport == equipment
     assert User.objects.get().role == "CHARITY"
+
+
+@pytest.mark.django_db
+def test_f13_charity_must_answer_cold_transport(client):
+    response = client.post(URL, payload(type="CHARITY"))
+    assert "cold_transport" in response.context["form"].errors
+    assert not Organization.objects.exists()
+
+
+@pytest.mark.django_db
+def test_f13_no_cold_transport_is_preselected(client):
+    assert "checked" not in client.get(URL).content.decode()
 
 
 @pytest.mark.django_db

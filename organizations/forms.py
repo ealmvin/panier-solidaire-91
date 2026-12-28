@@ -4,7 +4,7 @@ from django.core.validators import RegexValidator
 
 from accounts.models import User
 
-from .models import Organization, OrganizationType
+from .models import ColdTransport, Organization, OrganizationType
 
 postal_code_validator = RegexValidator(r"^\d{5}$", "Le code postal compte 5 chiffres.")
 phone_validator = RegexValidator(
@@ -16,6 +16,13 @@ class RegistrationForm(forms.ModelForm):
     """F-13 : demande d'inscription d'une structure par un visiteur."""
 
     type = forms.ChoiceField(label="Vous êtes", choices=OrganizationType.choices, widget=forms.RadioSelect)
+    cold_transport = forms.ChoiceField(
+        label="Comment transportez-vous les produits froids ?",
+        choices=ColdTransport.choices,
+        required=False,
+        widget=forms.RadioSelect,
+        help_text="Associations uniquement. Votre réponse détermine les lots qui vous sont proposés.",
+    )
     first_name = forms.CharField(label="Prénom", max_length=150)
     last_name = forms.CharField(label="Nom", max_length=150)
     email = forms.EmailField(label="Adresse e-mail", help_text="Elle servira d'identifiant de connexion.")
@@ -36,15 +43,13 @@ class RegistrationForm(forms.ModelForm):
 
     class Meta:
         model = Organization
-        fields = ["type", "name", "address", "postal_code", "city", "phone", "has_cold_vehicle"]
-        labels = {
-            "name": "Nom du commerce ou de l'association",
-            "has_cold_vehicle": "Nous disposons d'un véhicule frigorifique",
-        }
-        help_texts = {"has_cold_vehicle": "Associations uniquement."}
+        fields = ["type", "name", "address", "postal_code", "city", "phone", "cold_transport"]
+        labels = {"name": "Nom du commerce ou de l'association"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # Pas de réponse précochée : l'association doit choisir elle-même.
+        self.initial.pop("cold_transport", None)
         self.fields["postal_code"].validators.append(postal_code_validator)
         self.fields["phone"].validators.append(phone_validator)
         self.fields["email"].widget.attrs["autocomplete"] = "email"
@@ -59,6 +64,8 @@ class RegistrationForm(forms.ModelForm):
 
     def clean(self):
         cleaned = super().clean()
+        if cleaned.get("type") == OrganizationType.CHARITY and cleaned.get("cold_transport") == "":
+            self.add_error("cold_transport", "Indiquez comment vous transportez les produits froids.")
         p1, p2 = cleaned.get("password1"), cleaned.get("password2")
         if p1 and p2 and p1 != p2:
             self.add_error("password2", "Les deux mots de passe ne correspondent pas.")

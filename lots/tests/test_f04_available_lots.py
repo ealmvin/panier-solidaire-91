@@ -1,4 +1,4 @@
-"""F-04 / US-05 : une association voit les lots disponibles compatibles avec son véhicule."""
+"""F-04 / US-05 : une association voit les lots disponibles compatibles avec son équipement."""
 
 from datetime import timedelta
 
@@ -22,7 +22,7 @@ def test_f04_without_cold_vehicle_no_chilled_or_frozen_lot(client, merchant, mak
 
     response = client.get(reverse(URL))
     assert _descriptions(response) == ["Pain"]
-    assert "pas de véhicule frigorifique" in response.content.decode()
+    assert "pas d'équipement pour le froid" in response.content.decode()
 
 
 @pytest.mark.django_db
@@ -33,7 +33,18 @@ def test_f04_with_cold_vehicle_all_storage_types(client, merchant, make_lot, col
 
     response = client.get(reverse(URL))
     assert sorted(_descriptions(response)) == ["AMBIENT", "CHILLED", "FROZEN"]
-    assert "pas de véhicule frigorifique" not in response.content.decode()
+    assert "pas d'équipement pour le froid" not in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_f04_with_isothermal_bag_no_frozen_lot(client, merchant, make_lot, isothermal_charity_user):
+    for storage in ("AMBIENT", "CHILLED", "FROZEN"):
+        make_lot(merchant, description=storage, storage_type=storage)
+    client.force_login(isothermal_charity_user)
+
+    response = client.get(reverse(URL))
+    assert sorted(_descriptions(response)) == ["AMBIENT", "CHILLED"]
+    assert "lots surgelés ne vous sont pas proposés" in response.content.decode()
 
 
 @pytest.mark.django_db

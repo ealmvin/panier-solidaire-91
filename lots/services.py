@@ -11,16 +11,16 @@ from django.db import transaction
 from django.db.models import Prefetch
 from django.utils import timezone
 
-from organizations.models import OrganizationType
+from organizations.models import ColdTransport, OrganizationType
 
 from .models import (
-    COLD_STORAGE_TYPES,
     ExpiryType,
     Lot,
     LotEvent,
     LotStatus,
     Reservation,
     ReservationStatus,
+    StorageType,
 )
 
 S = LotStatus
@@ -134,15 +134,25 @@ def last_lot_initial(organization, today: date | None = None) -> dict:
     }
 
 
+# H-4 : conservations qu'une association peut transporter selon son équipement (à valider par la référente).
+TRANSPORTABLE_STORAGE: dict[str, tuple[str, ...]] = {
+    ColdTransport.NONE: (StorageType.AMBIENT,),
+    ColdTransport.ISOTHERMAL: (StorageType.AMBIENT, StorageType.CHILLED),
+    ColdTransport.VEHICLE: (StorageType.AMBIENT, StorageType.CHILLED, StorageType.FROZEN),
+}
+
+
 def available_lots_for(charity, now: datetime | None = None):
     """F-04 : lots réservables par une association, le créneau qui finit le plus tôt d'abord.
 
-    Un lot froid n'est proposé qu'aux véhicules frigorifiques (H-4). Un lot dont le créneau est
+    Un lot froid n'est proposé qu'aux associations équipées pour le transporter (H-4). Un lot dont le créneau est
     terminé est masqué ici, car la tâche qui le passera EXPIRED (T-02) n'existe pas encore.
     """
-    lots = Lot.objects.filter(status=LotStatus.AVAILABLE, pickup_end__gt=now or timezone.now())
-    if not charity.has_cold_vehicle:
-        lots = lots.exclude(storage_type__in=COLD_STORAGE_TYPES)
+    lots = Lot.objects.filter(
+        status=LotStatus.AVAILABLE,
+        pickup_end__gt=now or timezone.now(),
+        storage_type__in=TRANSPORTABLE_STORAGE[charity.cold_transport],
+    )
     return lots.select_related("merchant").order_by("pickup_end", "pk")
 
 
@@ -173,8 +183,13 @@ def reserve_lot(lot: Lot, user) -> Reservation:
         raise LotAlreadyReserved("Lot déjà réservé par une autre association.")
     if locked.status != LotStatus.AVAILABLE or locked.pickup_end <= timezone.now():
         raise ReservationError("Ce lot n'est plus disponible.")
-    if locked.storage_type in COLD_STORAGE_TYPES and not charity.has_cold_vehicle:
-        raise ReservationError("Ce lot doit voyager au froid : il faut un véhicule frigorifique pour le réserver.")
+    if locked.storage_type not in TRANSPORTABLE_STORAGE[charity.cold_transport]:
+        if locked.storage_type == StorageType.FROZEN:
+            raise ReservationError("Ce lot est surgelé : il faut un véhicule frigorifique pour le réserver.")
+        raise ReservationError(
+            "Ce lot est réfrigéré : il faut un sac isotherme avec plaques de froid ou un véhicule frigorifique "
+            "pour le réserver."
+        )
     transition(locked, LotStatus.RESERVED, user)
     return Reservation.objects.create(lot=locked, charity=charity, reserved_by=user)
 

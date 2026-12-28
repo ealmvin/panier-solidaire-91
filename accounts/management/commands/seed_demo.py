@@ -9,17 +9,17 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import transaction
 
 from accounts.models import Role, User
-from organizations.models import Organization, OrganizationStatus, OrganizationType
+from organizations.models import ColdTransport, Organization, OrganizationStatus, OrganizationType
 
 DEMO = [
-    # (structure, type, statut, commune, code postal, frigo, e-mail, prénom, nom)
+    # (structure, type, statut, commune, code postal, transport du froid, e-mail, prénom, nom)
     (
         "Boulangerie Ferrier",
         "MERCHANT",
         "APPROVED",
         "Corbeil-Essonnes",
         "91100",
-        False,
+        "NONE",
         "boulangerie@demo.panier91.fr",
         "Claire",
         "Ferrier",
@@ -30,7 +30,7 @@ DEMO = [
         "APPROVED",
         "Évry-Courcouronnes",
         "91000",
-        False,
+        "NONE",
         "supermarche@demo.panier91.fr",
         "Marc",
         "Delorme",
@@ -41,7 +41,7 @@ DEMO = [
         "PENDING",
         "Massy",
         "91300",
-        False,
+        "NONE",
         "primeur@demo.panier91.fr",
         "Inès",
         "Martin",
@@ -52,7 +52,7 @@ DEMO = [
         "APPROVED",
         "Corbeil-Essonnes",
         "91100",
-        False,
+        "NONE",
         "association@demo.panier91.fr",
         "Gilles",
         "Lemoine",
@@ -63,10 +63,21 @@ DEMO = [
         "APPROVED",
         "Grigny",
         "91350",
-        True,
+        "VEHICLE",
         "relais@demo.panier91.fr",
         "Samia",
         "Haddad",
+    ),
+    (
+        "Épicerie solidaire du Champtier",
+        "CHARITY",
+        "APPROVED",
+        "Évry-Courcouronnes",
+        "91000",
+        "ISOTHERMAL",
+        "epicerie@demo.panier91.fr",
+        "Gérard",
+        "Lemoine",
     ),
 ]
 COORDINATOR = ("coordination@demo.panier91.fr", "Hélène", "Vasseur")
@@ -98,7 +109,7 @@ class Command(BaseCommand):
                     postal_code=postal,
                     city=city,
                     phone="01 60 00 00 00",
-                    has_cold_vehicle=cold,
+                    cold_transport=ColdTransport(cold),
                 ),
             )
             if not User.objects.filter(email=email).exists():
