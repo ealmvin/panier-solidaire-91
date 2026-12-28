@@ -4,7 +4,9 @@ from decimal import Decimal
 
 from django import forms
 
-from .models import ExpiryType, FoodCategory, QuantityUnit, StorageType
+from organizations.models import Organization, OrganizationType
+
+from .models import ExpiryType, FoodCategory, LotStatus, QuantityUnit, StorageType
 
 DATETIME_FORMAT = "%Y-%m-%dT%H:%M"
 
@@ -58,6 +60,51 @@ class LotPickupForm(forms.Form):
         input_formats=[DATETIME_FORMAT],
         widget=forms.DateTimeInput(attrs={"type": "datetime-local"}, format=DATETIME_FORMAT),
     )
+
+
+class CollectForm(forms.Form):
+    """F-06 : poids réel constaté à l'enlèvement."""
+
+    # localize : la virgule française et le point sont acceptés, quel que soit le clavier du téléphone.
+    collected_weight_kg = forms.DecimalField(
+        label="Poids réel (kg)",
+        min_value=Decimal("0.001"),
+        max_digits=8,
+        decimal_places=3,
+        localize=True,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
+        help_text="Prérempli avec le poids estimé par le commerce : corrigez-le si besoin.",
+    )
+
+
+class LotFilterForm(forms.Form):
+    """F-09 : filtres du suivi de la coordination, tous facultatifs."""
+
+    status = forms.ChoiceField(label="Statut", choices=[("", "Tous"), *LotStatus.choices], required=False)
+    merchant = forms.ModelChoiceField(
+        label="Commerce",
+        queryset=Organization.objects.filter(type=OrganizationType.MERCHANT),
+        empty_label="Tous",
+        required=False,
+    )
+    charity = forms.ModelChoiceField(
+        label="Association",
+        queryset=Organization.objects.filter(type=OrganizationType.CHARITY),
+        empty_label="Toutes",
+        required=False,
+    )
+    date_from = forms.DateField(
+        label="Retrait à partir du", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), required=False
+    )
+    date_to = forms.DateField(
+        label="Retrait jusqu'au", widget=forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"), required=False
+    )
+
+    def clean(self):
+        data = super().clean()
+        if data.get("date_from") and data.get("date_to") and data["date_to"] < data["date_from"]:
+            self.add_error("date_to", "La fin de la période doit être après son début.")
+        return data
 
 
 STEPS = {1: LotWhatForm, 2: LotStorageForm, 3: LotPickupForm}

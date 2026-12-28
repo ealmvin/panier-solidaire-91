@@ -18,8 +18,12 @@
         {% if user.role == "MERCHANT" %}
         <li><a href="{% url 'lots:merchant_lot_list' %}">Mes lots</a></li>
         <li><a href="{% url 'lots:declare' %}">Déclarer un lot</a></li>
+        {% elif user.role == "CHARITY" %}
+        <li><a href="{% url 'lots:available_lot_list' %}">Lots disponibles</a></li>
+        <li><a href="{% url 'lots:charity_reservations' %}">Mes réservations</a></li>
         {% elif user.role == "COORDINATOR" %}
         <li><a href="{% url 'organizations:pending_list' %}">Inscriptions</a></li>
+        <li><a href="{% url 'lots:network_lot_list' %}">Lots du réseau</a></li>
         {% endif %}
         <li>
           <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="link" type="submit">Se déconnecter</button></form>
@@ -28,7 +32,7 @@
     </nav>
     {% endif %}
   </header>
-  <main id="contenu">
+  <main id="contenu" class="{% block main_class %}{% endblock %}">
     {% if messages %}
     <div class="messages" role="status">
       {% for message in messages %}<p class="message message-{{ message.tags }}">{{ message }}</p>{% endfor %}

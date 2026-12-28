@@ -3,6 +3,7 @@
 import pytest
 from django.core import mail
 from django.urls import reverse
+from django.utils import timezone
 
 from organizations.models import OrganizationStatus
 
@@ -76,3 +77,17 @@ def test_f08_merchant_cannot_review(client, merchant, pending_org):
     assert response.status_code == 403
     pending_org.refresh_from_db()
     assert pending_org.status == OrganizationStatus.PENDING
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("route", ["organizations:pending_list", "lots:network_lot_list"])
+def test_f08_table_caption_stays_outside_columns(client, coordinator, merchant, make_lot, route):
+    """B-04 : `.helptext` impose display: block, la légende se retrouvait dans la première colonne du tableau."""
+    make_lot(merchant)
+    merchant.organization.reviewed_at = timezone.now()
+    merchant.organization.reviewed_by = coordinator
+    merchant.organization.save()
+    client.force_login(coordinator)
+    content = client.get(reverse(route)).content.decode()
+    assert "<caption" in content
+    assert 'caption class="helptext"' not in content

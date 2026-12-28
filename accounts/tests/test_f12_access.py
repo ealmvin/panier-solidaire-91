@@ -79,7 +79,7 @@ def test_f12_login_with_wrong_password_fails(client, merchant):
 @pytest.mark.django_db
 @pytest.mark.parametrize(
     ("role", "expected"),
-    [(Role.CHARITY, "accounts:charity_home"), (Role.COORDINATOR, "organizations:pending_list")],
+    [(Role.CHARITY, "lots:available_lot_list"), (Role.COORDINATOR, "organizations:pending_list")],
 )
 def test_f12_home_redirects_to_profile_screen(client, make_user, charity_org, role, expected):
     user = make_user(role, charity_org if role == Role.CHARITY else None)

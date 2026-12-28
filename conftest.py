@@ -47,6 +47,15 @@ def charity_org(make_org):
 
 
 @pytest.fixture
+def cold_charity_org(make_org):
+    from organizations.models import OrganizationType
+
+    return make_org(
+        name="Le Relais Alimentaire de Grigny", type=OrganizationType.CHARITY, city="Grigny", has_cold_vehicle=True
+    )
+
+
+@pytest.fixture
 def merchant(make_user, merchant_org):
     return make_user("MERCHANT", merchant_org)
 
@@ -54,6 +63,11 @@ def merchant(make_user, merchant_org):
 @pytest.fixture
 def charity_user(make_user, charity_org):
     return make_user("CHARITY", charity_org)
+
+
+@pytest.fixture
+def cold_charity_user(make_user, cold_charity_org):
+    return make_user("CHARITY", cold_charity_org)
 
 
 @pytest.fixture

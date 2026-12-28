@@ -1,13 +1,24 @@
 from django.contrib import messages
-from django.db.models import Prefetch
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from accounts.access import roles_allowed
 from accounts.models import Role
 
-from .forms import STEP_TITLES, STEPS
+from .forms import STEP_TITLES, STEPS, CollectForm, LotFilterForm
 from .models import ExpiryType, FoodCategory, Lot, QuantityUnit, Reservation, ReservationStatus, StorageType
-from .services import LotValidationError, declare_lot, last_lot_initial
+from .services import (
+    LotValidationError,
+    ReservationError,
+    available_lots_for,
+    collect_reservation,
+    declare_lot,
+    last_lot_initial,
+    network_lots,
+    reserve_lot,
+    with_current_reservation,
+)
 
 DRAFT_KEY = "lot_draft"
 
@@ -55,11 +66,13 @@ def _summary(draft: dict) -> dict:
     what.is_valid()
     storage.is_valid()
     w, s = what.cleaned_data, storage.cleaned_data
+    storage_label = StorageType(s["storage_type"]).label
     return {
         "what": f"{w['description']} – {w['quantity']} {QuantityUnit(w['unit']).label} · "
         f"{w['weight_kg'].normalize():f} kg · {w['declared_value']:.2f} €",
         "category": FoodCategory(w["category"]).label,
-        "storage": StorageType(s["storage_type"]).label,
+        # B-03 : seule l'initiale passe en minuscule, « °C » doit rester intact.
+        "storage": storage_label[0].lower() + storage_label[1:],
         "expiry": f"{'DLC' if s['expiry_type'] == ExpiryType.USE_BY else 'DDM'} le {s['expiry_date']:%d/%m/%Y}",
     }
 
@@ -89,10 +102,7 @@ def _create_lot(request, draft, last_form):
 
 
 def _merchant_lots(request):
-    active = Reservation.objects.filter(status__in=[ReservationStatus.ACTIVE, ReservationStatus.COMPLETED])
-    return Lot.objects.filter(merchant=request.user.organization).prefetch_related(
-        Prefetch("reservations", queryset=active.select_related("charity"), to_attr="current_reservations")
-    )
+    return with_current_reservation(Lot.objects.filter(merchant=request.user.organization))
 
 
 @roles_allowed(Role.MERCHANT, approved_organization=True)
@@ -106,3 +116,75 @@ def merchant_lot_detail(request, pk):
     """F-02 : détail d'un lot du commerce et son historique."""
     lot = get_object_or_404(_merchant_lots(request), pk=pk)
     return render(request, "lots/merchant_lot_detail.html", {"lot": lot, "events": lot.events.select_related("actor")})
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+def available_lot_list(request):
+    """F-04 / UC-ASSO-01 : consulter les lots disponibles compatibles avec notre véhicule."""
+    organization = request.user.organization
+    context = {"lots": available_lots_for(organization), "organization": organization}
+    return render(request, "lots/available_lot_list.html", context)
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+@require_POST
+def reserve(request, pk):
+    """F-05 / UC-ASSO-02 : réserver un lot en un geste."""
+    lot = get_object_or_404(Lot, pk=pk)
+    try:
+        reserve_lot(lot, request.user)
+    except ReservationError as error:
+        messages.error(request, str(error))
+        return redirect("lots:available_lot_list")
+    messages.success(request, f"Lot « {lot.description} » réservé : il vous attend chez {lot.merchant.name}.")
+    return redirect("lots:charity_reservations")
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+def charity_reservations(request):
+    """F-05 : réservations en cours de mon association, la plus urgente d'abord."""
+    reservations = Reservation.objects.filter(charity=request.user.organization).select_related("lot__merchant")
+    active = reservations.filter(status=ReservationStatus.ACTIVE).order_by("lot__pickup_end")
+    completed = reservations.filter(status=ReservationStatus.COMPLETED).order_by("-collected_at")[:10]
+    return render(request, "lots/charity_reservations.html", {"active": active, "completed": completed})
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+def collect(request, pk):
+    """F-06 / UC-ASSO-03 : confirmer la collecte sur place, poids réel prérempli avec l'estimation."""
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("lot__merchant"), pk=pk, charity=request.user.organization
+    )
+    if reservation.status != ReservationStatus.ACTIVE:
+        messages.error(request, "Cette réservation n'est plus à collecter.")
+        return redirect("lots:charity_reservations")
+    lot = reservation.lot
+    form = CollectForm(request.POST or None, initial={"collected_weight_kg": lot.weight_kg.normalize()})
+    if request.method == "POST" and form.is_valid():
+        try:
+            collect_reservation(reservation, request.user, form.cleaned_data["collected_weight_kg"])
+        except ReservationError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, f"Collecte de « {lot.description} » confirmée. Merci !")
+        return redirect("lots:charity_reservations")
+    return render(request, "lots/collect.html", {"form": form, "lot": lot})
+
+
+LOTS_PER_PAGE = 50
+
+
+@roles_allowed(Role.COORDINATOR)
+def network_lot_list(request):
+    """F-09 / UC-COORD-02 : suivre l'ensemble des lots, filtrés par statut, commerce, association et période."""
+    form = LotFilterForm(request.GET)
+    lots = network_lots(**form.cleaned_data) if form.is_valid() else Lot.objects.none()
+    page = Paginator(lots, LOTS_PER_PAGE).get_page(request.GET.get("page"))
+    return render(request, "lots/network_lot_list.html", {"form": form, "page": page})
+
+
+@roles_allowed(Role.COORDINATOR)
+def network_lot_detail(request, pk):
+    """F-09 : détail d'un lot du réseau et son historique LotEvent."""
+    lot = get_object_or_404(network_lots(), pk=pk)
+    return render(request, "lots/network_lot_detail.html", {"lot": lot, "events": lot.events.select_related("actor")})

@@ -44,3 +44,47 @@ Rubriques reprises en partie 5 du dossier : dates, objectif, réalisé, écarts,
 ### Bogues
 
 B-01 et B-02 (voir `docs/bogues.md`).
+
+## Itération 2 – Une association réserve un lot et confirme sa collecte
+
+- **Dates** : 28 au 31 décembre 2026 (développement le 28 décembre).
+- **Objectif** : une association réserve un lot compatible et confirme sa collecte ; le commerce et la coordination suivent le lot.
+- **Périmètre prévu** (partie 4) : US-04 (F-02, déjà livrée en itération 1), US-05 (F-04), US-06 (F-05), US-07 (F-06), US-08 (F-09).
+
+### Réalisé
+
+| Élément | État | Preuve |
+|---|---|---|
+| US-04 / F-02 Suivi des lots | Complété : date de collecte et poids réel visibles par le commerce | `test_f06_merchant_sees_collection` |
+| US-05 / F-04 Lots disponibles | Codé et testé | `lots/tests/test_f04_available_lots.py` |
+| US-06 / F-05 Réservation | Codé et testé | `lots/tests/test_f05_reservation.py` |
+| US-07 / F-06 Collecte | Codé et testé | `lots/tests/test_f06_collect.py` |
+| US-08 / F-09 Suivi du réseau | Codé et testé | `lots/tests/test_f09_network_lots.py` |
+
+### Tests et validations
+
+- 129 tests automatisés verts sur PostgreSQL 16, Ruff sans avertissement. La couverture des services de `lots` est de 100 %.
+- `test_f05_reserve_lot_twice` lance deux réservations simultanées sur deux connexions PostgreSQL : une seule réussit, l'autre reçoit « Lot déjà réservé par une autre association. »
+- Parcours rejoué dans Chromium (profil Pixel 5) sur un serveur local : déclaration de deux lots, lot réfrigéré invisible sans véhicule frigorifique, réservation, refus de la seconde association, collecte avec poids corrigé, suivi par le commerce et la coordination.
+- axe-core : aucune violation détectée automatiquement sur les écrans du parcours. L'audit manuel (clavier, lecteur d'écran) reste prévu en itération 3 (T-03).
+
+### Écarts
+
+- **F-09 avec des écrans dédiés**, et non l'administration Django prévue en partie 4 : même choix que pour F-08, et les filtres par association et par période y sont plus simples à utiliser.
+- **Verrou de la réservation** : `SELECT … FOR UPDATE` puis mise à jour dans la même transaction, au lieu de l'`UPDATE` conditionnel décrit en partie 3 (§3.5). La garantie est la même, et la vérification du véhicule se fait sous le verrou.
+- **E-mail au commerce lors d'une réservation** non envoyé : il relève de F-14, reportée à l'étape 2. Le commerce voit la réservation dans « Mes lots ».
+- **Lots en retard** : sans la tâche planifiée T-02 (reportée), un lot dont le créneau est passé garde son statut. Il est masqué aux associations, refusé à la réservation et signalé « créneau terminé » à la coordination.
+- **Restent ouverts parmi les critères de fin** : démonstration en recette (pas d'hébergeur), essai sur un vrai smartphone Android 8, modèle d'attestation et format de numéro (H-2).
+- **H-4** (lots froids réservés aux véhicules frigorifiques) est appliquée comme hypothèse ; sa validation par la référente reste à consigner.
+
+### Décisions
+
+- htmx reste écarté : réserver et collecter fonctionnent avec de simples formulaires, sans JavaScript.
+- Un double appui sur « Réserver » par la même association renvoie sa réservation existante, sans message d'erreur.
+- Le poids réel accepte la virgule et le point ; il est prérempli avec l'estimation, donc deux actions suffisent.
+- La période de F-09 porte sur le jour de début du retrait.
+- La collecte peut être confirmée avant le début du créneau, car la partie 3 n'exige que d'être l'association titulaire. À confirmer avec la référente.
+
+### Bogues
+
+B-03 et B-04 (voir `docs/bogues.md`).
