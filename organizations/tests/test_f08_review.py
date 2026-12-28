@@ -60,6 +60,15 @@ def test_f08_reject_with_reason(client, coordinator, pending_org):
 
 
 @pytest.mark.django_db
+@pytest.mark.parametrize(("number", "shown"), [("W913001234", "W913001234"), ("", "Non renseigné")])
+def test_f08_review_shows_registration_number(client, coordinator, pending_org, number, shown):
+    pending_org.registration_number = number
+    pending_org.save()
+    client.force_login(coordinator)
+    assert shown in client.get(reverse("organizations:review", args=[pending_org.pk])).content.decode()
+
+
+@pytest.mark.django_db
 def test_f08_already_reviewed_cannot_be_reviewed_again(client, coordinator, merchant_org):
     client.force_login(coordinator)
     response = client.post(

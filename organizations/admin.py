@@ -7,4 +7,4 @@ from .models import Organization
 class OrganizationAdmin(admin.ModelAdmin):
     list_display = ("name", "type", "status", "city", "created_at")
     list_filter = ("type", "status")
-    search_fields = ("name", "city")
+    search_fields = ("name", "city", "registration_number")

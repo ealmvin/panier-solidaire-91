@@ -1,3 +1,5 @@
+import re
+
 from django import forms
 from django.contrib.auth import password_validation
 from django.core.validators import RegexValidator
@@ -10,12 +12,21 @@ postal_code_validator = RegexValidator(r"^\d{5}$", "Le code postal compte 5 chif
 phone_validator = RegexValidator(
     r"^(\+33\s?|0)[1-9](\s?\d{2}){4}$", "Saisissez un numéro français, par exemple 01 60 12 34 56."
 )
+SIRET_PATTERN = re.compile(r"\d{14}", re.ASCII)
+# W puis 9 caractères ; en Corse, le département s'écrit 2A ou 2B.
+RNA_PATTERN = re.compile(r"W\d[\dAB]\d{7}", re.ASCII)
 
 
 class RegistrationForm(forms.ModelForm):
     """F-13 : demande d'inscription d'une structure par un visiteur."""
 
     type = forms.ChoiceField(label="Vous êtes", choices=OrganizationType.choices, widget=forms.RadioSelect)
+    registration_number = forms.CharField(
+        label="Numéro RNA ou SIRET",
+        max_length=30,
+        help_text="Commerce : SIRET (14 chiffres). Association : RNA (W suivi de 9 chiffres) ou SIRET.",
+        error_messages={"required": "Indiquez votre numéro : la coordination s'en sert pour vérifier votre structure."},
+    )
     cold_transport = forms.ChoiceField(
         label="Comment transportez-vous les produits froids ?",
         choices=ColdTransport.choices,
@@ -43,7 +54,7 @@ class RegistrationForm(forms.ModelForm):
 
     class Meta:
         model = Organization
-        fields = ["type", "name", "address", "postal_code", "city", "phone", "cold_transport"]
+        fields = ["type", "name", "registration_number", "address", "postal_code", "city", "phone", "cold_transport"]
         labels = {"name": "Nom du commerce ou de l'association"}
 
     def __init__(self, *args, **kwargs):
@@ -55,6 +66,17 @@ class RegistrationForm(forms.ModelForm):
         self.fields["email"].widget.attrs["autocomplete"] = "email"
         self.fields["postal_code"].widget.attrs.update(inputmode="numeric", autocomplete="postal-code")
         self.fields["phone"].widget.attrs.update(type="tel", autocomplete="tel")
+
+    def clean_registration_number(self):
+        """Contrôle le format seulement : la coordination vérifie que la structure existe."""
+        number = re.sub(r"[\s.\-]", "", self.cleaned_data["registration_number"]).upper()
+        if SIRET_PATTERN.fullmatch(number):
+            return number
+        if self.cleaned_data.get("type") == OrganizationType.MERCHANT:
+            raise forms.ValidationError("Le SIRET d'un commerce compte 14 chiffres.")
+        if not RNA_PATTERN.fullmatch(number):
+            raise forms.ValidationError("Saisissez un RNA (W suivi de 9 chiffres) ou un SIRET (14 chiffres).")
+        return number
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()

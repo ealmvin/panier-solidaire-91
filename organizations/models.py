@@ -27,6 +27,8 @@ class Organization(models.Model):
 
     type = models.CharField("type", max_length=10, choices=OrganizationType.choices)
     name = models.CharField("nom", max_length=150)
+    # Vide seulement pour les structures inscrites avant l'ajout du numéro.
+    registration_number = models.CharField("numéro RNA ou SIRET", max_length=14, blank=True)
     status = models.CharField(
         "statut", max_length=10, choices=OrganizationStatus.choices, default=OrganizationStatus.PENDING
     )

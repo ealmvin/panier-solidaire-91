@@ -5,6 +5,7 @@
 <h1>{{ organization.name }}</h1>
 <dl class="summary">
   <dt>Type</dt><dd>{{ organization.get_type_display }}</dd>
+  <dt>RNA ou SIRET</dt><dd>{{ organization.registration_number|default:"Non renseigné" }}</dd>
   <dt>Statut</dt><dd>{{ organization.get_status_display }}</dd>
   <dt>Adresse</dt><dd>{{ organization.address }}, {{ organization.postal_code }} {{ organization.city }}</dd>
   <dt>Téléphone</dt><dd>{{ organization.phone }}</dd>

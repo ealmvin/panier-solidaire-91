@@ -14,6 +14,7 @@ def payload(**overrides):
     data = {
         "type": "MERCHANT",
         "name": "Boulangerie Ferrier",
+        "registration_number": "123 456 789 00012",
         "address": "12 rue de la République",
         "postal_code": "91100",
         "city": "Corbeil-Essonnes",
@@ -43,6 +44,7 @@ def test_f13_registration_creates_pending_merchant_and_user(client, coordinator)
     org = Organization.objects.get(name="Boulangerie Ferrier")
     assert org.status == OrganizationStatus.PENDING
     assert org.type == "MERCHANT"
+    assert org.registration_number == "12345678900012"
     user = User.objects.get(organization=org)
     assert user.role == "MERCHANT"
     assert user.email == "claire@boulangerie-ferrier.fr"
@@ -56,6 +58,7 @@ def test_f13_coordination_is_notified(client, coordinator):
     assert len(mail.outbox) == 1
     assert mail.outbox[0].to == [coordinator.email]
     assert "Boulangerie Ferrier" in mail.outbox[0].subject
+    assert "12345678900012" in mail.outbox[0].body
 
 
 @pytest.mark.django_db
@@ -90,6 +93,9 @@ def test_f13_no_cold_transport_is_preselected(client):
     [
         ("postal_code", "9110"),
         ("phone", "12345"),
+        ("registration_number", ""),
+        ("registration_number", "1234567890001"),
+        ("registration_number", "W913001234"),
         ("password2", "autre-mot-de-passe-91"),
         ("password1", "court"),
         ("consent", ""),
@@ -103,6 +109,24 @@ def test_f13_invalid_input_creates_nothing(client, field, value):
     assert response.status_code == 200
     assert not Organization.objects.exists()
     assert not User.objects.exists()
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize(
+    ("typed", "stored"),
+    [("w913 001 234", "W913001234"), ("W2A1001234", "W2A1001234"), ("123.456.789.00012", "12345678900012")],
+)
+def test_f13_charity_gives_rna_or_siret(client, typed, stored):
+    client.post(URL, payload(type="CHARITY", cold_transport="NONE", registration_number=typed))
+    assert Organization.objects.get().registration_number == stored
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("typed", ["W91300123", "913001234", "X913001234", "bonjour"])
+def test_f13_charity_wrong_number_is_refused(client, typed):
+    response = client.post(URL, payload(type="CHARITY", cold_transport="NONE", registration_number=typed))
+    assert "registration_number" in response.context["form"].errors
+    assert not Organization.objects.exists()
 
 
 @pytest.mark.django_db
