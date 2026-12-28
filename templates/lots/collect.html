@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Confirmer la collecte{% endblock %}
+{% block content %}
+<p><a href="{% url 'lots:charity_reservations' %}">← Mes réservations</a></p>
+<h1>Confirmer la collecte</h1>
+<section class="card" aria-labelledby="lot">
+  <h2 id="lot">{{ lot.description }}</h2>
+  <p>{{ lot.merchant.name }}, {{ lot.merchant.city }} · {{ lot.quantity }} {{ lot.get_unit_display }}</p>
+</section>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% include "includes/field.html" with field=form.collected_weight_kg %}
+  <button type="submit">J'ai récupéré ce lot</button>
+</form>
+{% endblock %}

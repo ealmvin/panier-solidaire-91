@@ -12,4 +12,5 @@ urlpatterns = [
     path("association/lots/", views.available_lot_list, name="available_lot_list"),
     path("association/lots/<int:pk>/reserver/", views.reserve, name="reserve"),
     path("association/reservations/", views.charity_reservations, name="charity_reservations"),
+    path("association/reservations/<int:pk>/collecte/", views.collect, name="collect"),
 ]

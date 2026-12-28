@@ -10,9 +10,18 @@
   <p><strong>{% include "includes/pickup.html" %}</strong></p>
   <p>{{ lot.merchant.name }}, {{ lot.merchant.address }}, {{ lot.merchant.postal_code }} {{ lot.merchant.city }} · <a href="tel:{{ lot.merchant.phone|cut:' ' }}">{{ lot.merchant.phone }}</a></p>
   <p>{{ lot.quantity }} {{ lot.get_unit_display }} · {{ lot.weight_kg.normalize }} kg · {{ lot.get_storage_type_display }}</p>
+  <a class="button" href="{% url 'lots:collect' reservation.pk %}" aria-describedby="reservation-{{ reservation.pk }}">Confirmer la collecte</a>
 </article>
 {% endwith %}
 {% empty %}
 <p>Aucune collecte à faire. <a href="{% url 'lots:available_lot_list' %}">Voir les lots disponibles</a></p>
 {% endfor %}
+{% if completed %}
+<h2>Dernières collectes</h2>
+<ul>
+  {% for reservation in completed %}
+  <li>{{ reservation.lot.description }}, {{ reservation.lot.merchant.name }} : {{ reservation.collected_weight_kg.normalize }} kg le {{ reservation.collected_at|date:"j F à H:i" }}</li>
+  {% endfor %}
+</ul>
+{% endif %}
 {% endblock %}

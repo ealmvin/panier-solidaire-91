@@ -60,5 +60,20 @@ class LotPickupForm(forms.Form):
     )
 
 
+class CollectForm(forms.Form):
+    """F-06 : poids réel constaté à l'enlèvement."""
+
+    # localize : la virgule française et le point sont acceptés, quel que soit le clavier du téléphone.
+    collected_weight_kg = forms.DecimalField(
+        label="Poids réel (kg)",
+        min_value=Decimal("0.001"),
+        max_digits=8,
+        decimal_places=3,
+        localize=True,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
+        help_text="Prérempli avec le poids estimé par le commerce : corrigez-le si besoin.",
+    )
+
+
 STEPS = {1: LotWhatForm, 2: LotStorageForm, 3: LotPickupForm}
 STEP_TITLES = {1: "Quoi ?", 2: "Conservation", 3: "Retrait"}

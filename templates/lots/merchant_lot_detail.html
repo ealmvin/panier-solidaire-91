@@ -12,7 +12,7 @@
   <dt>Conservation</dt><dd>{{ lot.get_storage_type_display }}</dd>
   <dt>{% if lot.expiry_type == "USE_BY" %}DLC{% else %}DDM{% endif %}</dt><dd>{{ lot.expiry_date|date:"j F Y" }}</dd>
   <dt>Retrait</dt><dd>du {{ lot.pickup_start|date:"j F à H:i" }} au {{ lot.pickup_end|date:"j F à H:i" }}</dd>
-  {% with reservation=lot.current_reservations|first %}{% if reservation %}<dt>Association</dt><dd>{{ reservation.charity.name }}</dd>{% endif %}{% endwith %}
+  {% with reservation=lot.current_reservations|first %}{% if reservation %}<dt>Association</dt><dd>{{ reservation.charity.name }}</dd>{% if reservation.collected_at %}<dt>Collecté le</dt><dd>{{ reservation.collected_at|date:"j F à H:i" }}</dd><dt>Poids réel</dt><dd>{{ reservation.collected_weight_kg.normalize }} kg</dd>{% endif %}{% endif %}{% endwith %}
 </dl>
 <h2>Historique</h2>
 <ol>

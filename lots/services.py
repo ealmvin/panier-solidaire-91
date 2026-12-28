@@ -176,3 +176,24 @@ def reserve_lot(lot: Lot, user) -> Reservation:
         raise ReservationError("Ce lot doit voyager au froid : il faut un véhicule frigorifique pour le réserver.")
     transition(locked, LotStatus.RESERVED, user)
     return Reservation.objects.create(lot=locked, charity=charity, reserved_by=user)
+
+
+@transaction.atomic
+def collect_reservation(reservation: Reservation, user, weight_kg: Decimal) -> Reservation:
+    """F-06 : l'association titulaire confirme l'enlèvement et le poids réel ; le lot passe COLLECTED."""
+    lot = Lot.objects.select_for_update().get(pk=reservation.lot_id)
+    current = Reservation.objects.get(pk=reservation.pk)  # relue sous le verrou du lot
+    if user.organization is None or current.charity_id != user.organization_id:
+        raise ReservationError("Seule l'association qui a réservé ce lot peut confirmer sa collecte.")
+    if current.status == ReservationStatus.COMPLETED:
+        raise ReservationError("La collecte de ce lot est déjà confirmée.")
+    if current.status != ReservationStatus.ACTIVE:
+        raise ReservationError("Cette réservation n'est plus en cours.")
+    if weight_kg <= 0:
+        raise ReservationError("Le poids réel doit être supérieur à zéro.")
+    transition(lot, LotStatus.COLLECTED, user)
+    current.status = ReservationStatus.COMPLETED
+    current.collected_at = timezone.now()
+    current.collected_weight_kg = weight_kg
+    current.save(update_fields=["status", "collected_at", "collected_weight_kg"])
+    return current

@@ -6,12 +6,13 @@ from django.views.decorators.http import require_POST
 from accounts.access import roles_allowed
 from accounts.models import Role
 
-from .forms import STEP_TITLES, STEPS
+from .forms import STEP_TITLES, STEPS, CollectForm
 from .models import ExpiryType, FoodCategory, Lot, QuantityUnit, Reservation, ReservationStatus, StorageType
 from .services import (
     LotValidationError,
     ReservationError,
     available_lots_for,
+    collect_reservation,
     declare_lot,
     last_lot_initial,
     reserve_lot,
@@ -145,4 +146,27 @@ def charity_reservations(request):
     """F-05 : réservations en cours de mon association, la plus urgente d'abord."""
     reservations = Reservation.objects.filter(charity=request.user.organization).select_related("lot__merchant")
     active = reservations.filter(status=ReservationStatus.ACTIVE).order_by("lot__pickup_end")
-    return render(request, "lots/charity_reservations.html", {"active": active})
+    completed = reservations.filter(status=ReservationStatus.COMPLETED).order_by("-collected_at")[:10]
+    return render(request, "lots/charity_reservations.html", {"active": active, "completed": completed})
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+def collect(request, pk):
+    """F-06 / UC-ASSO-03 : confirmer la collecte sur place, poids réel prérempli avec l'estimation."""
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("lot__merchant"), pk=pk, charity=request.user.organization
+    )
+    if reservation.status != ReservationStatus.ACTIVE:
+        messages.error(request, "Cette réservation n'est plus à collecter.")
+        return redirect("lots:charity_reservations")
+    lot = reservation.lot
+    form = CollectForm(request.POST or None, initial={"collected_weight_kg": lot.weight_kg.normalize()})
+    if request.method == "POST" and form.is_valid():
+        try:
+            collect_reservation(reservation, request.user, form.cleaned_data["collected_weight_kg"])
+        except ReservationError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, f"Collecte de « {lot.description} » confirmée. Merci !")
+        return redirect("lots:charity_reservations")
+    return render(request, "lots/collect.html", {"form": form, "lot": lot})
