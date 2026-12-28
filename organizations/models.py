@@ -14,11 +14,21 @@ class OrganizationStatus(models.TextChoices):
     SUSPENDED = "SUSPENDED", "Suspendue"
 
 
+class ColdTransport(models.TextChoices):
+    """Équipement d'une association pour transporter des produits froids."""
+
+    NONE = "NONE", "Aucun équipement"
+    ISOTHERMAL = "ISOTHERMAL", "Sac ou glacière isotherme, avec plaques de froid"
+    VEHICLE = "VEHICLE", "Véhicule frigorifique"
+
+
 class Organization(models.Model):
     """Commerce ou association inscrit sur la plateforme."""
 
     type = models.CharField("type", max_length=10, choices=OrganizationType.choices)
     name = models.CharField("nom", max_length=150)
+    # Vide seulement pour les structures inscrites avant l'ajout du numéro.
+    registration_number = models.CharField("numéro RNA ou SIRET", max_length=14, blank=True)
     status = models.CharField(
         "statut", max_length=10, choices=OrganizationStatus.choices, default=OrganizationStatus.PENDING
     )
@@ -27,7 +37,9 @@ class Organization(models.Model):
     city = models.CharField("commune", max_length=100)
     department_code = models.CharField("département", max_length=3, default="91")
     phone = models.CharField("téléphone", max_length=20)
-    has_cold_vehicle = models.BooleanField("véhicule frigorifique", default=False)
+    cold_transport = models.CharField(
+        "transport des produits froids", max_length=10, choices=ColdTransport.choices, default=ColdTransport.NONE
+    )
     parent = models.ForeignKey(
         "self", verbose_name="structure mère", on_delete=models.PROTECT, null=True, blank=True, related_name="children"
     )

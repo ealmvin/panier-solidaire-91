@@ -2,8 +2,10 @@
 {% block title %}Lots disponibles{% endblock %}
 {% block content %}
 <h1>Lots disponibles</h1>
-{% if not organization.has_cold_vehicle %}
-<p class="helptext">Votre structure n'a pas de véhicule frigorifique : seuls les lots à température ambiante vous sont proposés.</p>
+{% if organization.cold_transport == "NONE" %}
+<p class="helptext">Votre structure n'a pas d'équipement pour le froid : seuls les lots à température ambiante vous sont proposés.</p>
+{% elif organization.cold_transport == "ISOTHERMAL" %}
+<p class="helptext">Votre structure transporte le froid en sac ou glacière isotherme : les lots surgelés ne vous sont pas proposés. Prévoyez vos plaques de froid pour les lots réfrigérés.</p>
 {% endif %}
 {% for lot in lots %}
 <article class="card" aria-labelledby="lot-{{ lot.pk }}">

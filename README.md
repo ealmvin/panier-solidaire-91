@@ -31,8 +31,9 @@ Mot de passe commun : `demo-panier-91` (modifiable avec `--password`).
 | Commerce validé | boulangerie@demo.panier91.fr | Boulangerie Ferrier, Corbeil-Essonnes |
 | Commerce validé | supermarche@demo.panier91.fr | Supermarché Les Arcades, Évry-Courcouronnes |
 | Commerce en attente | primeur@demo.panier91.fr | Primeur Bio d'Essonne, Massy |
-| Association | association@demo.panier91.fr | Accueil Fraternel de Corbeil (sans véhicule frigorifique) |
+| Association | association@demo.panier91.fr | Accueil Fraternel de Corbeil (aucun équipement pour le froid) |
 | Association | relais@demo.panier91.fr | Le Relais Alimentaire de Grigny (véhicule frigorifique) |
+| Association | epicerie@demo.panier91.fr | Épicerie solidaire du Champtier (sac ou glacière isotherme) |
 
 ## Lancement
 
