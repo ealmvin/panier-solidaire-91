@@ -10,4 +10,6 @@ urlpatterns = [
     path("commerce/lots/nouveau/<int:step>/", views.declare, name="declare_step"),
     path("commerce/lots/<int:pk>/", views.merchant_lot_detail, name="merchant_lot_detail"),
     path("association/lots/", views.available_lot_list, name="available_lot_list"),
+    path("association/lots/<int:pk>/reserver/", views.reserve, name="reserve"),
+    path("association/reservations/", views.charity_reservations, name="charity_reservations"),
 ]

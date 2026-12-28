@@ -10,7 +10,17 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from .models import COLD_STORAGE_TYPES, ExpiryType, Lot, LotEvent, LotStatus
+from organizations.models import OrganizationType
+
+from .models import (
+    COLD_STORAGE_TYPES,
+    ExpiryType,
+    Lot,
+    LotEvent,
+    LotStatus,
+    Reservation,
+    ReservationStatus,
+)
 
 S = LotStatus
 
@@ -133,3 +143,36 @@ def available_lots_for(charity, now: datetime | None = None):
     if not charity.has_cold_vehicle:
         lots = lots.exclude(storage_type__in=COLD_STORAGE_TYPES)
     return lots.select_related("merchant").order_by("pickup_end", "pk")
+
+
+class ReservationError(Exception):
+    """Réservation ou collecte impossible ; le message est affiché tel quel à l'association."""
+
+
+class LotAlreadyReserved(ReservationError):
+    """Une autre association a été plus rapide."""
+
+
+@transaction.atomic
+def reserve_lot(lot: Lot, user) -> Reservation:
+    """F-05 : réserve un lot pour l'association de l'utilisateur, première arrivée servie.
+
+    Le verrou est pris avant toute vérification : de deux demandes simultanées, la seconde attend
+    la fin de la première puis lit le statut RESERVED. L'index unique partiel sur Reservation reste
+    le dernier rempart. Refaire sa propre réservation (double appui) renvoie celle qui existe.
+    """
+    charity = user.organization
+    if charity is None or charity.type != OrganizationType.CHARITY or not charity.is_approved:
+        raise ReservationError("Votre association doit être validée par la coordination pour réserver un lot.")
+    locked = Lot.objects.select_for_update().get(pk=lot.pk)
+    if locked.status == LotStatus.RESERVED:
+        own = locked.reservations.filter(status=ReservationStatus.ACTIVE, charity=charity).first()
+        if own is not None:
+            return own
+        raise LotAlreadyReserved("Lot déjà réservé par une autre association.")
+    if locked.status != LotStatus.AVAILABLE or locked.pickup_end <= timezone.now():
+        raise ReservationError("Ce lot n'est plus disponible.")
+    if locked.storage_type in COLD_STORAGE_TYPES and not charity.has_cold_vehicle:
+        raise ReservationError("Ce lot doit voyager au froid : il faut un véhicule frigorifique pour le réserver.")
+    transition(locked, LotStatus.RESERVED, user)
+    return Reservation.objects.create(lot=locked, charity=charity, reserved_by=user)

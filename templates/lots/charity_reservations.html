@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Mes réservations{% endblock %}
+{% block content %}
+<h1>Mes réservations</h1>
+<h2>À collecter</h2>
+{% for reservation in active %}
+{% with lot=reservation.lot %}
+<article class="card" aria-labelledby="reservation-{{ reservation.pk }}">
+  <h3 id="reservation-{{ reservation.pk }}">{{ lot.description }}</h3>
+  <p><strong>{% include "includes/pickup.html" %}</strong></p>
+  <p>{{ lot.merchant.name }}, {{ lot.merchant.address }}, {{ lot.merchant.postal_code }} {{ lot.merchant.city }} · <a href="tel:{{ lot.merchant.phone|cut:' ' }}">{{ lot.merchant.phone }}</a></p>
+  <p>{{ lot.quantity }} {{ lot.get_unit_display }} · {{ lot.weight_kg.normalize }} kg · {{ lot.get_storage_type_display }}</p>
+</article>
+{% endwith %}
+{% empty %}
+<p>Aucune collecte à faire. <a href="{% url 'lots:available_lot_list' %}">Voir les lots disponibles</a></p>
+{% endfor %}
+{% endblock %}

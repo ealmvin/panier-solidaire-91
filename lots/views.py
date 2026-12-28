@@ -1,13 +1,21 @@
 from django.contrib import messages
 from django.db.models import Prefetch
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.http import require_POST
 
 from accounts.access import roles_allowed
 from accounts.models import Role
 
 from .forms import STEP_TITLES, STEPS
 from .models import ExpiryType, FoodCategory, Lot, QuantityUnit, Reservation, ReservationStatus, StorageType
-from .services import LotValidationError, available_lots_for, declare_lot, last_lot_initial
+from .services import (
+    LotValidationError,
+    ReservationError,
+    available_lots_for,
+    declare_lot,
+    last_lot_initial,
+    reserve_lot,
+)
 
 DRAFT_KEY = "lot_draft"
 
@@ -116,3 +124,25 @@ def available_lot_list(request):
     organization = request.user.organization
     context = {"lots": available_lots_for(organization), "organization": organization}
     return render(request, "lots/available_lot_list.html", context)
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+@require_POST
+def reserve(request, pk):
+    """F-05 / UC-ASSO-02 : réserver un lot en un geste."""
+    lot = get_object_or_404(Lot, pk=pk)
+    try:
+        reserve_lot(lot, request.user)
+    except ReservationError as error:
+        messages.error(request, str(error))
+        return redirect("lots:available_lot_list")
+    messages.success(request, f"Lot « {lot.description} » réservé : il vous attend chez {lot.merchant.name}.")
+    return redirect("lots:charity_reservations")
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+def charity_reservations(request):
+    """F-05 : réservations en cours de mon association, la plus urgente d'abord."""
+    reservations = Reservation.objects.filter(charity=request.user.organization).select_related("lot__merchant")
+    active = reservations.filter(status=ReservationStatus.ACTIVE).order_by("lot__pickup_end")
+    return render(request, "lots/charity_reservations.html", {"active": active})

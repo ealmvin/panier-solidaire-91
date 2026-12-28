@@ -12,6 +12,10 @@
   <p>{{ lot.merchant.name }}, {{ lot.merchant.address }}, {{ lot.merchant.postal_code }} {{ lot.merchant.city }}</p>
   <p>{{ lot.get_category_display }} · {{ lot.quantity }} {{ lot.get_unit_display }} · {{ lot.weight_kg.normalize }} kg</p>
   <p>Conservation : {{ lot.get_storage_type_display }} · {% if lot.expiry_type == "USE_BY" %}DLC{% else %}DDM{% endif %} le {{ lot.expiry_date|date:"j F Y" }}</p>
+  <form method="post" action="{% url 'lots:reserve' lot.pk %}">
+    {% csrf_token %}
+    <button type="submit" aria-describedby="lot-{{ lot.pk }}">Réserver</button>
+  </form>
 </article>
 {% empty %}
 <p>Aucun lot disponible pour le moment.</p>

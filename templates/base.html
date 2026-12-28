@@ -20,6 +20,7 @@
         <li><a href="{% url 'lots:declare' %}">Déclarer un lot</a></li>
         {% elif user.role == "CHARITY" %}
         <li><a href="{% url 'lots:available_lot_list' %}">Lots disponibles</a></li>
+        <li><a href="{% url 'lots:charity_reservations' %}">Mes réservations</a></li>
         {% elif user.role == "COORDINATOR" %}
         <li><a href="{% url 'organizations:pending_list' %}">Inscriptions</a></li>
         {% endif %}
