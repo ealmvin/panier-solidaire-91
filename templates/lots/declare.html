@@ -7,7 +7,7 @@
 <section class="card" aria-labelledby="recap">
   <h2 id="recap">Récapitulatif</h2>
   <p>{{ summary.category }} : {{ summary.what }} <a href="{% url 'lots:declare' %}?reprendre">Modifier</a></p>
-  <p>Conservation {{ summary.storage|lower }} · {{ summary.expiry }} <a href="{% url 'lots:declare_step' 2 %}">Modifier</a></p>
+  <p>Conservation {{ summary.storage }} · {{ summary.expiry }} <a href="{% url 'lots:declare_step' 2 %}">Modifier</a></p>
 </section>
 {% endif %}
 <form method="post" novalidate>

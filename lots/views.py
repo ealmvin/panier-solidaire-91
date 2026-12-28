@@ -55,11 +55,13 @@ def _summary(draft: dict) -> dict:
     what.is_valid()
     storage.is_valid()
     w, s = what.cleaned_data, storage.cleaned_data
+    storage_label = StorageType(s["storage_type"]).label
     return {
         "what": f"{w['description']} – {w['quantity']} {QuantityUnit(w['unit']).label} · "
         f"{w['weight_kg'].normalize():f} kg · {w['declared_value']:.2f} €",
         "category": FoodCategory(w["category"]).label,
-        "storage": StorageType(s["storage_type"]).label,
+        # B-03 : seule l'initiale passe en minuscule, « °C » doit rester intact.
+        "storage": storage_label[0].lower() + storage_label[1:],
         "expiry": f"{'DLC' if s['expiry_type'] == ExpiryType.USE_BY else 'DDM'} le {s['expiry_date']:%d/%m/%Y}",
     }
 
