@@ -88,3 +88,11 @@ B-01 et B-02 (voir `docs/bogues.md`).
 ### Bogues
 
 B-03 et B-04 (voir `docs/bogues.md`).
+
+### Complément du 28 décembre – inscription des associations
+
+- **F-13, F-04, F-05 : transport du froid.** La case « véhicule frigorifique » devient une question à trois réponses, car une association peut avoir un sac ou une glacière isotherme sans avoir de véhicule frigorifique (« un petit utilitaire sans frigo », dit l'épicerie du Champtier). Aucun équipement : lots à température ambiante. Sac ou glacière isotherme avec plaques de froid : ambiante et réfrigérés. Véhicule frigorifique : tous les lots.
+- **F-13, F-08 : numéro RNA ou SIRET** demandé à l'inscription (SIRET pour un commerce, RNA ou SIRET pour une association) et affiché à la coordination. Seul le format est contrôlé : la coordination vérifie l'existence de la structure.
+- **Migration** : les structures qui avaient un véhicule frigorifique le gardent, les autres passent à « Aucun équipement ». Leur numéro reste vide et s'affiche « Non renseigné ». Vérifié sur SQLite et PostgreSQL.
+- **Tests** : 147 tests automatisés verts sur PostgreSQL, couverture 94 %. Inscription d'une association et liste des lots rejouées dans Chromium (profil Pixel 5).
+- **H-4 reste à valider par la référente.** Sources : le [rappel réglementaire de la DRAAF Occitanie](https://draaf.occitanie.agriculture.gouv.fr/IMG/pdf/rappel_reglementaire_associations_caritatives_dons_vf4_occitanie_impression_cle0714c1.pdf) cite, sans camion frigorifique, les caissons isothermes avec plaques eutectiques ou poches de glace. Le [guide d'hygiène des Restos du Cœur](https://ad93.restosducoeur.org/wp-content/uploads/sites/65/2024/06/b.a.ba_de_lhygiene_aux_rdc_-_juin_2023.pdf) (fiche 2) l'admet aussi pour les surgelés, à −18 °C et dans la limite de 80 km. Réserver les surgelés aux véhicules frigorifiques est donc un choix de prudence du projet, pas une obligation trouvée dans ces sources.
