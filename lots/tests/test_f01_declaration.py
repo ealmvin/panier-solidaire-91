@@ -165,3 +165,15 @@ def test_f01_prefilled_pickup_is_in_the_future(merchant, make_lot):
 @pytest.mark.django_db
 def test_f01_no_prefill_without_previous_lot(merchant):
     assert last_lot_initial(merchant.organization) == {}
+
+
+@pytest.mark.django_db
+def test_f01_summary_keeps_celsius_unit(client, merchant):
+    """B-03 : le récapitulatif affichait « 0 à 4 °c » (unité mise en minuscules avec le libellé)."""
+    client.force_login(merchant)
+    data = step_data({2: {"storage_type": "CHILLED"}})
+    client.get(reverse("lots:declare"))
+    client.post(reverse("lots:declare"), data[1])
+    client.post(reverse("lots:declare_step", args=[2]), data[2])
+    content = client.get(reverse("lots:declare_step", args=[3])).content.decode()
+    assert "réfrigérée (0 à 4 °C)" in content
