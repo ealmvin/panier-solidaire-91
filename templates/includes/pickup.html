@@ -1,0 +1,1 @@
+Retrait le {{ lot.pickup_start|date:"l j F" }} de {{ lot.pickup_start|time:"H:i" }} à {{ lot.pickup_end|time:"H:i" }}{% if lot.pickup_end|date:"Ymd" != lot.pickup_start|date:"Ymd" %} (le {{ lot.pickup_end|date:"j F" }}){% endif %}

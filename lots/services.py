@@ -10,7 +10,7 @@ from decimal import Decimal
 from django.db import transaction
 from django.utils import timezone
 
-from .models import ExpiryType, Lot, LotEvent, LotStatus
+from .models import COLD_STORAGE_TYPES, ExpiryType, Lot, LotEvent, LotStatus
 
 S = LotStatus
 
@@ -121,3 +121,15 @@ def last_lot_initial(organization, today: date | None = None) -> dict:
         "pickup_start": timezone.localtime(pickup_start),
         "pickup_end": timezone.localtime(pickup_start + duration),
     }
+
+
+def available_lots_for(charity, now: datetime | None = None):
+    """F-04 : lots réservables par une association, le créneau qui finit le plus tôt d'abord.
+
+    Un lot froid n'est proposé qu'aux véhicules frigorifiques (H-4). Un lot dont le créneau est
+    terminé est masqué ici, car la tâche qui le passera EXPIRED (T-02) n'existe pas encore.
+    """
+    lots = Lot.objects.filter(status=LotStatus.AVAILABLE, pickup_end__gt=now or timezone.now())
+    if not charity.has_cold_vehicle:
+        lots = lots.exclude(storage_type__in=COLD_STORAGE_TYPES)
+    return lots.select_related("merchant").order_by("pickup_end", "pk")

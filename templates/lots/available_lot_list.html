@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}Lots disponibles{% endblock %}
+{% block content %}
+<h1>Lots disponibles</h1>
+{% if not organization.has_cold_vehicle %}
+<p class="helptext">Votre structure n'a pas de véhicule frigorifique : seuls les lots à température ambiante vous sont proposés.</p>
+{% endif %}
+{% for lot in lots %}
+<article class="card" aria-labelledby="lot-{{ lot.pk }}">
+  <h2 id="lot-{{ lot.pk }}">{{ lot.description }}</h2>
+  <p><strong>{% include "includes/pickup.html" %}</strong></p>
+  <p>{{ lot.merchant.name }}, {{ lot.merchant.address }}, {{ lot.merchant.postal_code }} {{ lot.merchant.city }}</p>
+  <p>{{ lot.get_category_display }} · {{ lot.quantity }} {{ lot.get_unit_display }} · {{ lot.weight_kg.normalize }} kg</p>
+  <p>Conservation : {{ lot.get_storage_type_display }} · {% if lot.expiry_type == "USE_BY" %}DLC{% else %}DDM{% endif %} le {{ lot.expiry_date|date:"j F Y" }}</p>
+</article>
+{% empty %}
+<p>Aucun lot disponible pour le moment.</p>
+{% endfor %}
+{% endblock %}

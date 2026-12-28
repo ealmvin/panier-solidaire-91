@@ -6,7 +6,7 @@ from .models import Role
 
 HOME_BY_ROLE = {
     Role.MERCHANT: "lots:merchant_lot_list",
-    Role.CHARITY: "accounts:charity_home",
+    Role.CHARITY: "lots:available_lot_list",
     Role.COORDINATOR: "organizations:pending_list",
 }
 
@@ -29,9 +29,3 @@ def home(request):
     if target is None:
         return render(request, "accounts/home.html")
     return redirect(target)
-
-
-@roles_allowed(Role.CHARITY)
-def charity_home(request):
-    """Espace association : les parcours de réservation arrivent en itération 2."""
-    return render(request, "accounts/charity_home.html")

@@ -49,6 +49,9 @@ class ReservationStatus(models.TextChoices):
     MISSED = "MISSED", "Manquée"
 
 
+COLD_STORAGE_TYPES = (StorageType.CHILLED, StorageType.FROZEN)
+
+
 class Lot(models.Model):
     """Denrées d'une même nature, déclarées en une fois par un commerce et enlevées en une fois."""
 

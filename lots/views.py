@@ -7,7 +7,7 @@ from accounts.models import Role
 
 from .forms import STEP_TITLES, STEPS
 from .models import ExpiryType, FoodCategory, Lot, QuantityUnit, Reservation, ReservationStatus, StorageType
-from .services import LotValidationError, declare_lot, last_lot_initial
+from .services import LotValidationError, available_lots_for, declare_lot, last_lot_initial
 
 DRAFT_KEY = "lot_draft"
 
@@ -108,3 +108,11 @@ def merchant_lot_detail(request, pk):
     """F-02 : détail d'un lot du commerce et son historique."""
     lot = get_object_or_404(_merchant_lots(request), pk=pk)
     return render(request, "lots/merchant_lot_detail.html", {"lot": lot, "events": lot.events.select_related("actor")})
+
+
+@roles_allowed(Role.CHARITY, approved_organization=True)
+def available_lot_list(request):
+    """F-04 / UC-ASSO-01 : consulter les lots disponibles compatibles avec notre véhicule."""
+    organization = request.user.organization
+    context = {"lots": available_lots_for(organization), "organization": organization}
+    return render(request, "lots/available_lot_list.html", context)
