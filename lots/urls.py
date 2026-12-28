@@ -13,4 +13,6 @@ urlpatterns = [
     path("association/lots/<int:pk>/reserver/", views.reserve, name="reserve"),
     path("association/reservations/", views.charity_reservations, name="charity_reservations"),
     path("association/reservations/<int:pk>/collecte/", views.collect, name="collect"),
+    path("coordination/lots/", views.network_lot_list, name="network_lot_list"),
+    path("coordination/lots/<int:pk>/", views.network_lot_detail, name="network_lot_detail"),
 ]

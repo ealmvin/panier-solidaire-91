@@ -8,6 +8,7 @@ from datetime import date, datetime, timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.db.models import Prefetch
 from django.utils import timezone
 
 from organizations.models import OrganizationType
@@ -197,3 +198,29 @@ def collect_reservation(reservation: Reservation, user, weight_kg: Decimal) -> R
     current.collected_weight_kg = weight_kg
     current.save(update_fields=["status", "collected_at", "collected_weight_kg"])
     return current
+
+
+CURRENT_RESERVATION_STATUSES = (ReservationStatus.ACTIVE, ReservationStatus.COMPLETED)
+
+
+def with_current_reservation(lots):
+    """Attache à chaque lot sa réservation en cours ou honorée (`current_reservations`, 0 ou 1 élément)."""
+    current = Reservation.objects.filter(status__in=CURRENT_RESERVATION_STATUSES).select_related("charity")
+    return lots.prefetch_related(Prefetch("reservations", queryset=current, to_attr="current_reservations"))
+
+
+def network_lots(*, status="", merchant=None, charity=None, date_from=None, date_to=None):
+    """F-09 : tous les lots du réseau, filtrés ; la période porte sur le jour de début du retrait."""
+    lots = Lot.objects.select_related("merchant").order_by("-pickup_start", "-pk")
+    if status:
+        lots = lots.filter(status=status)
+    if merchant:
+        lots = lots.filter(merchant=merchant)
+    if charity:
+        # Au plus une réservation de ces statuts par lot (contrainte d'unicité) : pas de doublon.
+        lots = lots.filter(reservations__charity=charity, reservations__status__in=CURRENT_RESERVATION_STATUSES)
+    if date_from:
+        lots = lots.filter(pickup_start__date__gte=date_from)
+    if date_to:
+        lots = lots.filter(pickup_start__date__lte=date_to)
+    return with_current_reservation(lots)

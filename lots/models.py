@@ -1,6 +1,7 @@
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
+from django.utils import timezone
 
 
 class FoodCategory(models.TextChoices):
@@ -89,6 +90,11 @@ class Lot(models.Model):
 
     def __str__(self):
         return f"Lot {self.pk} – {self.description}"
+
+    @property
+    def is_overdue(self) -> bool:
+        """Créneau terminé sans collecte : le statut final sera posé par la tâche planifiée (T-02)."""
+        return self.status in (LotStatus.AVAILABLE, LotStatus.RESERVED) and self.pickup_end <= timezone.now()
 
     @property
     def declared_value_euros(self):

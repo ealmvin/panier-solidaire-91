@@ -1,12 +1,12 @@
 from django.contrib import messages
-from django.db.models import Prefetch
+from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_POST
 
 from accounts.access import roles_allowed
 from accounts.models import Role
 
-from .forms import STEP_TITLES, STEPS, CollectForm
+from .forms import STEP_TITLES, STEPS, CollectForm, LotFilterForm
 from .models import ExpiryType, FoodCategory, Lot, QuantityUnit, Reservation, ReservationStatus, StorageType
 from .services import (
     LotValidationError,
@@ -15,7 +15,9 @@ from .services import (
     collect_reservation,
     declare_lot,
     last_lot_initial,
+    network_lots,
     reserve_lot,
+    with_current_reservation,
 )
 
 DRAFT_KEY = "lot_draft"
@@ -100,10 +102,7 @@ def _create_lot(request, draft, last_form):
 
 
 def _merchant_lots(request):
-    active = Reservation.objects.filter(status__in=[ReservationStatus.ACTIVE, ReservationStatus.COMPLETED])
-    return Lot.objects.filter(merchant=request.user.organization).prefetch_related(
-        Prefetch("reservations", queryset=active.select_related("charity"), to_attr="current_reservations")
-    )
+    return with_current_reservation(Lot.objects.filter(merchant=request.user.organization))
 
 
 @roles_allowed(Role.MERCHANT, approved_organization=True)
@@ -170,3 +169,22 @@ def collect(request, pk):
             messages.success(request, f"Collecte de « {lot.description} » confirmée. Merci !")
         return redirect("lots:charity_reservations")
     return render(request, "lots/collect.html", {"form": form, "lot": lot})
+
+
+LOTS_PER_PAGE = 50
+
+
+@roles_allowed(Role.COORDINATOR)
+def network_lot_list(request):
+    """F-09 / UC-COORD-02 : suivre l'ensemble des lots, filtrés par statut, commerce, association et période."""
+    form = LotFilterForm(request.GET)
+    lots = network_lots(**form.cleaned_data) if form.is_valid() else Lot.objects.none()
+    page = Paginator(lots, LOTS_PER_PAGE).get_page(request.GET.get("page"))
+    return render(request, "lots/network_lot_list.html", {"form": form, "page": page})
+
+
+@roles_allowed(Role.COORDINATOR)
+def network_lot_detail(request, pk):
+    """F-09 : détail d'un lot du réseau et son historique LotEvent."""
+    lot = get_object_or_404(network_lots(), pk=pk)
+    return render(request, "lots/network_lot_detail.html", {"lot": lot, "events": lot.events.select_related("actor")})

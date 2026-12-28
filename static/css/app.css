@@ -54,3 +54,7 @@ table { width: 100%; border-collapse: collapse; background: #fff; }
 th, td { text-align: left; padding: 0.5rem; border-bottom: 1px solid var(--line); }
 fieldset.field > div > div { margin: 0.25rem 0; }
 fieldset.field label { display: inline; font-weight: normal; }
+main.wide { max-width: 64rem; }
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: 0 1rem; align-items: end; }
+.filters .actions, .filters > .errorlist { grid-column: 1 / -1; margin: 0 0 1rem; }
+.table-scroll { overflow-x: auto; }
