@@ -96,3 +96,35 @@ B-03 et B-04 (voir `docs/bogues.md`).
 - **Migration** : les structures qui avaient un véhicule frigorifique le gardent, les autres passent à « Aucun équipement ». Leur numéro reste vide et s'affiche « Non renseigné ». Vérifié sur SQLite et PostgreSQL.
 - **Tests** : 147 tests automatisés verts sur PostgreSQL, couverture 94 %. Inscription d'une association et liste des lots rejouées dans Chromium (profil Pixel 5).
 - **H-4 reste à valider par la référente.** Sources : le [rappel réglementaire de la DRAAF Occitanie](https://draaf.occitanie.agriculture.gouv.fr/IMG/pdf/rappel_reglementaire_associations_caritatives_dons_vf4_occitanie_impression_cle0714c1.pdf) cite, sans camion frigorifique, les caissons isothermes avec plaques eutectiques ou poches de glace. Le [guide d'hygiène des Restos du Cœur](https://ad93.restosducoeur.org/wp-content/uploads/sites/65/2024/06/b.a.ba_de_lhygiene_aux_rdc_-_juin_2023.pdf) (fiche 2) l'admet aussi pour les surgelés, à −18 °C et dans la limite de 80 km. Réserver les surgelés aux véhicules frigorifiques est donc un choix de prudence du projet, pas une obligation trouvée dans ces sources.
+
+## Itération 3 – La coordination produit l'attestation de don
+
+- **Dates** : 4 au 8 janvier 2027. L'attestation (US-09) est commencée en avance, le 30 décembre 2026.
+- **Périmètre prévu** (partie 4) : US-09 (F-10), US-10 (F-13, déjà livrée en itération 1), T-03, T-04.
+
+### Réalisé
+
+| Élément | État | Preuve |
+|---|---|---|
+| US-09 / F-10 Attestation | Codé et testé | `certificates/tests/`, `lots/tests/test_f10_confirm_value.py`, `organizations/tests/test_f10_donor_identity.py` |
+
+### Tests et validations
+
+- L'exemple du modèle validé le 30 décembre (3 lots, 422 kg, 1 522,00 €) est rejoué par un test, qui relit les mentions dans le PDF produit.
+- `test_f10_simultaneous_issues_attest_the_lot_once` lance deux émissions simultanées sur PostgreSQL : une seule reprend le lot.
+- Parcours rejoué dans Chromium : fiche du commerce complétée, valeur confirmée sur mobile, émission, téléchargement.
+
+### Écarts
+
+- **PDF archivé dans PostgreSQL**, et non dans un stockage objet (partie 3) : il n'y a pas encore d'hébergeur. Le PDF, son empreinte SHA-256 et le numéro sont enregistrés dans la même transaction.
+- **Valeur en cas d'écart de poids** : RG-09 appliquait le prorata d'office. Il est maintenant proposé au commerce, qui le confirme ou le corrige, car lui seul est responsable de la valeur. L'émission attend sa réponse. Hypothèse à valider par la trésorière.
+- **Modèle de données**, à reporter en parties 3 et 6 : forme juridique du commerce, valeur confirmée du lot, quantité et unité du lot attesté, annulation et remplacement, compteur annuel `CertificateSequence`.
+- **Exercice comptable** : la plateforme ne connaît pas celui du commerce. Elle limite la période à 12 mois et rappelle la règle à l'écran.
+- **Audit des dépendances** : WeasyPrint amène Pillow, touché par CVE-2026-137940, sans version corrigée au 30 décembre. La faille concerne ImageMath, que ni WeasyPrint ni le projet n'utilisent : elle est ignorée nommément dans l'intégration continue, à retirer dès qu'un correctif paraît.
+
+### Décisions
+
+- Signataire : Bernard Huet, président (validé le 30 décembre 2026). Le PDF laisse un espace pour une signature à la main.
+- Numéro `PS91-<année d'émission>-<5 chiffres>`, sans trou (H-2, à valider par la trésorière).
+- Une attestation annulée garde son PDF et son numéro ; la nouvelle porte la mention « Annule et remplace ».
+- WeasyPrint est chargé seulement à l'émission : sans la bibliothèque Pango, le reste de l'application démarre.

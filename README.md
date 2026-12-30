@@ -5,7 +5,10 @@ Monolithe modulaire Django 5.2 LTS, rendu côté serveur, PostgreSQL.
 
 ## Installation
 
-Prérequis : Python 3.12 ou plus, PostgreSQL 14 ou plus.
+Prérequis : Python 3.12 ou plus, PostgreSQL 14 ou plus, et Pango pour le PDF des attestations
+(`brew install pango` sur Mac, `apt install libpango-1.0-0 libpangoft2-1.0-0 fonts-dejavu-core` sur Debian ou Ubuntu).
+Sans Pango, l'application fonctionne, mais l'émission d'une attestation affiche un message d'erreur.
+Sur Mac, si Pango est installé mais introuvable : `export DYLD_FALLBACK_LIBRARY_PATH=/opt/homebrew/lib`.
 
 ```bash
 python -m venv .venv
@@ -41,12 +44,19 @@ Mot de passe commun : `demo-panier-91` (modifiable avec `--password`).
 python manage.py runserver
 ```
 
+## Attestations de don
+
+Menu « Attestations » du compte de coordination. Le PDF reprend les mentions de l'association définies par les
+variables `ASSOCIATION_REGISTRATION_NUMBER`, `ASSOCIATION_ADDRESS`, `ASSOCIATION_CITY`, `ASSOCIATION_NAME`,
+`ASSOCIATION_PURPOSE` et `ASSOCIATION_SIGNATORY`. En local (`DJANGO_DEBUG=true`), le numéro et l'adresse
+manquants s'affichent « [à compléter] » ; hors DEBUG, l'émission est refusée.
+
 ## Tests et qualité
 
 ```bash
 pytest --cov                  # tests et couverture
 ruff check . && ruff format --check .
-pip-audit -r requirements.txt
+pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940   # raison dans .github/workflows/ci.yml
 ```
 
 ## Modules
