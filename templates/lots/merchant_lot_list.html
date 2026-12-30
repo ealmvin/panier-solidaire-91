@@ -11,6 +11,9 @@
   {% with reservation=lot.current_reservations|first %}
   {% if reservation %}
   <p>{% if lot.status == "COLLECTED" %}Collecté par {{ reservation.charity.name }} le {{ reservation.collected_at|date:"j F à H:i" }}{% else %}Réservé par {{ reservation.charity.name }} le {{ reservation.reserved_at|date:"j F à H:i" }}{% endif %}</p>
+  {% if reservation.needs_value_confirmation %}
+  <p><strong>Valeur à confirmer :</strong> le poids collecté est différent du poids déclaré. <a href="{% url 'lots:confirm_value' lot.pk %}">Confirmer la valeur<span class="visually-hidden"> de {{ lot.description }}</span></a></p>
+  {% endif %}
   {% endif %}
   {% endwith %}
 </article>

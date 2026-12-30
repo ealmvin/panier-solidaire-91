@@ -3,5 +3,10 @@
 {% block content %}
 <p><a href="{% url 'lots:merchant_lot_list' %}">← Mes lots</a></p>
 <h1>{{ lot.description }}</h1>
+{% with reservation=lot.current_reservations|first %}
+{% if reservation.needs_value_confirmation %}
+<p><strong>Valeur à confirmer :</strong> le poids collecté est différent du poids déclaré. <a href="{% url 'lots:confirm_value' lot.pk %}">Confirmer la valeur<span class="visually-hidden"> de {{ lot.description }}</span></a></p>
+{% endif %}
+{% endwith %}
 {% include "includes/lot_detail.html" %}
 {% endblock %}

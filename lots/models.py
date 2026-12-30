@@ -1,3 +1,5 @@
+from decimal import ROUND_HALF_UP, Decimal
+
 from django.conf import settings
 from django.db import models
 from django.db.models import Q
@@ -65,6 +67,17 @@ class Lot(models.Model):
     unit = models.CharField("unité", max_length=10, choices=QuantityUnit.choices, default=QuantityUnit.PIECE)
     weight_kg = models.DecimalField("poids estimé (kg)", max_digits=8, decimal_places=3)
     declared_value_cents = models.PositiveIntegerField("valeur déclarée (centimes)")
+    # F-10 : valeur fixée par le commerce quand le poids collecté diffère du poids déclaré (RG-09).
+    confirmed_value_cents = models.PositiveIntegerField("valeur confirmée (centimes)", null=True, blank=True)
+    value_confirmed_at = models.DateTimeField("valeur confirmée le", null=True, blank=True)
+    value_confirmed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="valeur confirmée par",
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="+",
+    )
     storage_type = models.CharField("conservation", max_length=10, choices=StorageType.choices)
     expiry_type = models.CharField("type de date limite", max_length=12, choices=ExpiryType.choices)
     expiry_date = models.DateField("date limite")
@@ -97,6 +110,10 @@ class Lot(models.Model):
     def declared_value_euros(self):
         return self.declared_value_cents / 100
 
+    @property
+    def confirmed_value_euros(self):
+        return None if self.confirmed_value_cents is None else self.confirmed_value_cents / 100
+
 
 class Reservation(models.Model):
     """Engagement d'une association à enlever un lot."""
@@ -125,6 +142,25 @@ class Reservation(models.Model):
 
     def __str__(self):
         return f"Réservation {self.pk} du lot {self.lot_id}"
+
+    @property
+    def attested_value_cents(self) -> int | None:
+        """F-10 : valeur à reprendre dans l'attestation, None tant que le commerce doit la confirmer."""
+        if self.lot.confirmed_value_cents is not None:
+            return self.lot.confirmed_value_cents
+        if self.collected_weight_kg == self.lot.weight_kg:
+            return self.lot.declared_value_cents
+        return None
+
+    @property
+    def needs_value_confirmation(self) -> bool:
+        return self.status == ReservationStatus.COMPLETED and self.attested_value_cents is None
+
+    @property
+    def prorata_value_cents(self) -> int:
+        """RG-09 : valeur déclarée ajustée au poids collecté, proposée au commerce."""
+        value = self.lot.declared_value_cents * self.collected_weight_kg / self.lot.weight_kg
+        return int(value.quantize(Decimal(1), rounding=ROUND_HALF_UP))
 
 
 class LotEvent(models.Model):

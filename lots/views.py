@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 from django.contrib import messages
 from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
@@ -6,13 +8,15 @@ from django.views.decorators.http import require_POST
 from accounts.access import roles_allowed
 from accounts.models import Role
 
-from .forms import STEP_TITLES, STEPS, CollectForm, LotFilterForm
+from .forms import STEP_TITLES, STEPS, CollectForm, ConfirmValueForm, LotFilterForm
 from .models import ExpiryType, FoodCategory, Lot, QuantityUnit, Reservation, ReservationStatus, StorageType
 from .services import (
     LotValidationError,
     ReservationError,
+    ValueConfirmationError,
     available_lots_for,
     collect_reservation,
+    confirm_lot_value,
     declare_lot,
     last_lot_initial,
     network_lots,
@@ -116,6 +120,31 @@ def merchant_lot_detail(request, pk):
     """F-02 : détail d'un lot du commerce et son historique."""
     lot = get_object_or_404(_merchant_lots(request), pk=pk)
     return render(request, "lots/merchant_lot_detail.html", {"lot": lot, "events": lot.events.select_related("actor")})
+
+
+@roles_allowed(Role.MERCHANT, approved_organization=True)
+def confirm_value(request, pk):
+    """F-10 / RG-09 : confirmer la valeur d'un lot dont le poids collecté diffère du poids déclaré."""
+    reservation = get_object_or_404(
+        Reservation.objects.select_related("lot", "charity"),
+        lot=pk,
+        lot__merchant=request.user.organization,
+        status=ReservationStatus.COMPLETED,
+    )
+    lot = reservation.lot
+    proposed = lot.confirmed_value_cents if lot.confirmed_value_cents is not None else reservation.prorata_value_cents
+    form = ConfirmValueForm(
+        request.POST or None, initial={"value": (Decimal(proposed) / 100).quantize(Decimal("0.01"))}
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            confirm_lot_value(lot, request.user, int(form.cleaned_data["value"] * 100))
+        except ValueConfirmationError as error:
+            messages.error(request, str(error))
+        else:
+            messages.success(request, f"Valeur de « {lot.description} » confirmée. Merci !")
+        return redirect("lots:merchant_lot_detail", pk=lot.pk)
+    return render(request, "lots/confirm_value.html", {"form": form, "lot": lot, "reservation": reservation})
 
 
 @roles_allowed(Role.CHARITY, approved_organization=True)
