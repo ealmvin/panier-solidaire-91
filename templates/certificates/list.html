@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Attestations de don{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<h1>Attestations de don</h1>
+<p><a class="button" href="{% url 'certificates:issue' %}">Produire une attestation</a></p>
+{% if page.object_list %}
+<div class="table-scroll" tabindex="0" role="region" aria-labelledby="legende">
+<table>
+  <caption id="legende">De la plus récente à la plus ancienne</caption>
+  <thead><tr><th scope="col">Numéro</th><th scope="col">Statut</th><th scope="col">Commerce</th><th scope="col">Période</th><th scope="col" class="number">Valeur</th><th scope="col">Émise le</th></tr></thead>
+  <tbody>
+  {% for certificate in page %}
+  <tr>
+    <th scope="row"><a href="{% url 'certificates:detail' certificate.pk %}">{{ certificate.number }}</a></th>
+    <td><span class="badge badge-{{ certificate.status }}">{{ certificate.get_status_display }}</span></td>
+    <td>{{ certificate.merchant.name }}</td>
+    <td>{{ certificate.period_start|date:"d/m/Y" }} – {{ certificate.period_end|date:"d/m/Y" }}</td>
+    <td class="number">{{ certificate.total_value_euros|floatformat:"2g" }} €</td>
+    <td>{{ certificate.issued_at|date:"d/m/Y" }}</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% if page.paginator.num_pages > 1 %}
+<nav aria-label="Pages" class="actions">
+  {% if page.has_previous %}<a href="{% querystring page=page.previous_page_number %}">Page précédente</a>{% endif %}
+  <span>Page {{ page.number }} sur {{ page.paginator.num_pages }}</span>
+  {% if page.has_next %}<a href="{% querystring page=page.next_page_number %}">Page suivante</a>{% endif %}
+</nav>
+{% endif %}
+{% else %}
+<p>Aucune attestation émise pour le moment.</p>
+{% endif %}
+{% endblock %}

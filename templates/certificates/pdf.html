@@ -1,0 +1,69 @@
+{% load certificate_format tz %}<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Attestation de don en nature n° {{ certificate.number }}</title>
+<meta name="author" content="{{ association.name }}">
+<style>
+  @page { size: A4; margin: 18mm 16mm 20mm; @bottom-left { content: "N° {{ certificate.number }}"; font: 8pt sans-serif; color: #55595c; } @bottom-right { content: "Page " counter(page) " sur " counter(pages); font: 8pt sans-serif; color: #55595c; } }
+  body { font: 10pt/1.45 "DejaVu Sans", "Helvetica Neue", Arial, sans-serif; color: #1d1d1b; margin: 0; }
+  h1 { font-size: 17pt; color: #154d2f; margin: 0; }
+  p { margin: 0 0 3mm; }
+  .number { text-align: right; white-space: nowrap; }
+  .reference { margin: 4mm 0 5mm; }
+  table { width: 100%; border-collapse: collapse; margin: 0 0 5mm; }
+  th, td { border: 0.5pt solid #8a8f94; padding: 1.8mm 2mm; text-align: left; vertical-align: top; }
+  thead th { background: #e8f1ec; }
+  thead { display: table-header-group; }
+  tr { break-inside: avoid; }
+  .parties td { width: 50%; }
+  .parties p { margin: 0; }
+  .lots { font-size: 9pt; }
+  .closing { break-inside: avoid; }
+  .signature { height: 26mm; }
+  .note { font-size: 8.5pt; font-style: italic; }
+</style>
+</head>
+<body>
+<h1>Attestation de don en nature</h1>
+<p>Reçu au titre de l'article 238 bis du code général des impôts</p>
+<p class="reference"><strong>N° {{ certificate.number }}</strong> · Période du don : du {{ certificate.period_start|long_date }} au {{ certificate.period_end|long_date }}</p>
+{% if replaced_numbers %}<p><strong>Annule et remplace {{ replaced_numbers|length|pluralize:"l'attestation,les attestations" }} n° {{ replaced_numbers|join:", " }}.</strong></p>{% endif %}
+<table class="parties">
+  <thead><tr><th scope="col">Organisme bénéficiaire</th><th scope="col">Entreprise donatrice</th></tr></thead>
+  <tbody><tr>
+    <td>
+      <p><strong>{{ association.name }}</strong></p>
+      <p>{{ association.legal_form }}</p>
+      <p>RNA ou SIREN : {{ association.registration_number }}</p>
+      <p>{{ association.address }}, {{ association.city }}</p>
+      <p>Objet : {{ association.purpose }}</p>
+    </td>
+    <td>
+      <p><strong>{{ merchant.name }}</strong></p>
+      <p>Forme juridique : {{ merchant.legal_form }}</p>
+      <p>SIREN : {{ merchant.siren }}</p>
+      <p>{{ merchant.address }}, {{ merchant.postal_code }} {{ merchant.city }}</p>
+    </td>
+  </tr></tbody>
+</table>
+<p>L'association atteste avoir reçu et accepté les denrées suivantes, données sans contrepartie :</p>
+<table class="lots">
+  <thead><tr><th scope="col">Collecté le</th><th scope="col">Lot</th><th scope="col">Nature et description</th><th scope="col">Quantité</th><th scope="col" class="number">Poids collecté (kg)</th><th scope="col" class="number">Valeur (€)</th></tr></thead>
+  <tbody>
+  {% for line in lines %}
+  <tr><td>{{ line.collected_at|date:"d/m/Y" }}</td><td>{{ line.lot_id }}</td><td>{{ line.get_category_display }} : {{ line.description }}</td><td>{{ line.quantity_label }}</td><td class="number">{{ line.weight_kg|kg }}</td><td class="number">{{ line.value_euros|floatformat:"2g" }}</td></tr>
+  {% endfor %}
+  <tr><td colspan="4"><strong>Total : {{ lines|length }} lot{{ lines|length|pluralize }}</strong></td><td class="number"><strong>{{ certificate.total_weight_kg|kg }}</strong></td><td class="number"><strong>{{ certificate.total_value_euros|floatformat:"2g" }}</strong></td></tr>
+  </tbody>
+</table>
+<div class="closing">
+<p><strong>Valeur totale des dons en nature : {{ certificate.total_value_euros|floatformat:"2g" }} €</strong>, soit {{ total_in_words }}.</p>
+<p>Cette valeur a été communiquée par l'entreprise donatrice, sous sa seule responsabilité. Les lots refusés ou non collectés ne figurent pas dans cette attestation.</p>
+<p>Fait à {{ association.city }}, le {{ certificate.issued_at|localtime|long_date }}</p>
+<p>Pour {{ association.name }}, {{ association.signatory }}</p>
+<p class="signature">Signature :</p>
+<p class="note">L'entreprise doit garder cette attestation et les justificatifs de la valeur des produits. En cas d'erreur, ce document est annulé et remplacé par une nouvelle attestation numérotée.</p>
+</div>
+</body>
+</html>

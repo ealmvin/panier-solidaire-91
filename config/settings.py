@@ -109,6 +109,23 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 EMAIL_BACKEND = os.environ.get("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "ne-pas-repondre@panier-solidaire-91.fr")
 
+# Mentions de l'association sur l'attestation de don (F-10). Le numéro et l'adresse n'ont pas de valeur
+# par défaut hors DEBUG : l'émission est refusée tant qu'ils manquent.
+_TO_COMPLETE = "[à compléter]" if DEBUG else ""
+ASSOCIATION = {
+    "name": os.environ.get("ASSOCIATION_NAME", "Le Panier Solidaire 91"),
+    "legal_form": "Association loi 1901",
+    "registration_number": os.environ.get("ASSOCIATION_REGISTRATION_NUMBER") or _TO_COMPLETE,
+    "address": os.environ.get("ASSOCIATION_ADDRESS") or _TO_COMPLETE,
+    "city": os.environ.get("ASSOCIATION_CITY", "Évry-Courcouronnes"),
+    "purpose": os.environ.get(
+        "ASSOCIATION_PURPOSE",
+        "collecte de denrées alimentaires et redistribution aux personnes en difficulté en Essonne",
+    ),
+    "signatory": os.environ.get("ASSOCIATION_SIGNATORY", "Bernard Huet, président"),
+}
+CERTIFICATE_PREFIX = os.environ.get("CERTIFICATE_PREFIX", "PS91")
+
 # Sécurité en production (OWASP A02/A05)
 SESSION_COOKIE_SECURE = not DEBUG
 CSRF_COOKIE_SECURE = not DEBUG

@@ -30,6 +30,8 @@ jobs:
         with:
           python-version: "3.13"
           cache: pip
+      - name: Bibliothèques de WeasyPrint (PDF des attestations)
+        run: sudo apt-get update -q && sudo apt-get install -y -q libpango-1.0-0 libpangoft2-1.0-0 libharfbuzz-subset0 fonts-dejavu-core
       - run: pip install -r requirements-dev.txt
       - name: Lint (QR-01)
         run: |
@@ -40,7 +42,9 @@ jobs:
       - name: Tests et couverture (QR-03, QR-04)
         run: pytest --cov --cov-report=term-missing:skip-covered --cov-fail-under=80
       - name: Audit des dépendances (QR-06)
-        run: pip-audit -r requirements.txt
+        # CVE-2026-137940 (Pillow, dépendance de WeasyPrint) : aucune version corrigée au 30/12/2026. La faille est
+        # dans ImageMath, que ni WeasyPrint ni ce projet n'utilisent. À retirer dès qu'un correctif est publié.
+        run: pip-audit -r requirements.txt --ignore-vuln CVE-2026-137940
 
   commits:
     if: github.event_name == 'pull_request'

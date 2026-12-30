@@ -24,6 +24,7 @@
         {% elif user.role == "COORDINATOR" %}
         <li><a href="{% url 'organizations:pending_list' %}">Inscriptions</a></li>
         <li><a href="{% url 'lots:network_lot_list' %}">Lots du réseau</a></li>
+        <li><a href="{% url 'certificates:list' %}">Attestations</a></li>
         {% endif %}
         <li>
           <form method="post" action="{% url 'accounts:logout' %}">{% csrf_token %}<button class="link" type="submit">Se déconnecter</button></form>
