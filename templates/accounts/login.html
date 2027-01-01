@@ -2,6 +2,7 @@
 {% block title %}Connexion{% endblock %}
 {% block content %}
 <h1>Connexion</h1>
+{% include "includes/required_note.html" %}
 <form method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}

@@ -21,7 +21,7 @@
   <thead><tr><th scope="col">Structure</th><th scope="col">Décision</th><th scope="col">Par</th><th scope="col">Le</th></tr></thead>
   <tbody>
   {% for org in recent %}
-  <tr><td>{{ org.name }}</td><td>{{ org.get_status_display }}</td><td>{{ org.reviewed_by.get_full_name|default:org.reviewed_by.email }}</td><td>{{ org.reviewed_at|date:"j/m/Y H:i" }}</td></tr>
+  <tr><td>{{ org.name }}</td><td>{{ org.get_status_display }}</td><td>{{ org.reviewed_by.get_full_name|default:org.reviewed_by.email }}</td><td>{{ org.reviewed_at|date:"d/m/Y H:i" }}</td></tr>
   {% endfor %}
   </tbody>
 </table>

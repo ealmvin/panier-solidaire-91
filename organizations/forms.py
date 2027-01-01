@@ -43,14 +43,16 @@ class RegistrationForm(forms.ModelForm):
         label="Forme juridique",
         max_length=60,
         required=False,
-        help_text="Commerces uniquement, pour l'attestation de don. Par exemple : SARL, SAS, entreprise individuelle.",
+        help_text="Obligatoire pour un commerce, sans objet pour une association. "
+        "Par exemple : SARL, SAS, entreprise individuelle.",
     )
     cold_transport = forms.ChoiceField(
         label="Comment transportez-vous les produits froids ?",
         choices=ColdTransport.choices,
         required=False,
         widget=forms.RadioSelect,
-        help_text="Associations uniquement. Votre réponse détermine les lots qui vous sont proposés.",
+        help_text="Obligatoire pour une association, sans objet pour un commerce. "
+        "Votre réponse détermine les lots qui vous sont proposés.",
     )
     first_name = forms.CharField(label="Prénom", max_length=150)
     last_name = forms.CharField(label="Nom", max_length=150)
@@ -91,7 +93,17 @@ class RegistrationForm(forms.ModelForm):
         self.initial.pop("cold_transport", None)
         self.fields["postal_code"].validators.append(postal_code_validator)
         self.fields["phone"].validators.append(phone_validator)
-        self.fields["email"].widget.attrs["autocomplete"] = "email"
+        # RGAA 11.13 : le navigateur peut remplir les informations de la personne.
+        autocomplete = {
+            "name": "organization",
+            "address": "address-line1",
+            "city": "address-level2",
+            "first_name": "given-name",
+            "last_name": "family-name",
+            "email": "email",
+        }
+        for name, value in autocomplete.items():
+            self.fields[name].widget.attrs["autocomplete"] = value
         self.fields["postal_code"].widget.attrs.update(inputmode="numeric", autocomplete="postal-code")
         # B-05 : input_type, et non attrs, sinon l'attribut type est écrit deux fois.
         self.fields["phone"].widget.input_type = "tel"

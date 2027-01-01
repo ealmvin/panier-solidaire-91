@@ -63,3 +63,18 @@ def test_t03_login_errors_are_linked_and_true(client, merchant):
     wrong = client.post(url, {"username": merchant.email, "password": "faux"}).content.decode()
     assert "sensible à la casse" not in wrong
     assert "Adresse e-mail ou mot de passe incorrect." in wrong
+
+
+@pytest.mark.django_db
+def test_t03_error_is_announced_in_page_title(client):
+    url = reverse("organizations:register")
+    assert "<title>Demander l'inscription" in client.get(url).content.decode()
+    assert "<title>Erreur : Demander l'inscription" in client.post(url, {"type": ""}).content.decode()
+
+
+@pytest.mark.django_db
+def test_t03_personal_fields_can_be_autofilled(client):
+    content = client.get(reverse("organizations:register")).content.decode()
+    for name, value in {"first_name": "given-name", "last_name": "family-name", "email": "email"}.items():
+        tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', content).group()
+        assert f'autocomplete="{value}"' in tag

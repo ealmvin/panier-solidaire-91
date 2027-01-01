@@ -9,6 +9,7 @@
   <dt>Poids collecté</dt><dd>{{ reservation.collected_weight_kg.normalize }} kg</dd>
   <dt>Valeur déclarée</dt><dd>{{ lot.declared_value_euros|floatformat:2 }} €</dd>
 </dl>
+{% include "includes/required_note.html" with single=True %}
 <form method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}
