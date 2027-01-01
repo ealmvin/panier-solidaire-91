@@ -1,0 +1,64 @@
+{% extends "base.html" %}
+{% load certificate_format %}
+{% block title %}Produire une attestation{% endblock %}
+{% block main_class %}wide{% endblock %}
+{% block content %}
+<p><a href="{% url 'certificates:list' %}">← Attestations de don</a></p>
+<h1>Produire une attestation</h1>
+<form method="get" class="filters" novalidate>
+  {{ form.non_field_errors }}
+  {% for field in form %}{% include "includes/field.html" %}{% endfor %}
+  <div class="actions"><button type="submit"{% if draft %} class="secondary"{% endif %}>Voir les lots</button></div>
+</form>
+{% if draft %}
+{% with merchant=form.cleaned_data.merchant %}
+{% if draft.missing_mentions %}
+<section class="card" aria-labelledby="fiche">
+  <h2 id="fiche">Fiche du commerce à compléter</h2>
+  <p>Il manque : {{ draft.missing_mentions|join:", " }}. <a href="{% url 'organizations:donor_identity' merchant.pk %}?next={{ request.get_full_path|urlencode:'' }}">Compléter la fiche</a></p>
+</section>
+{% endif %}
+{% if draft.to_confirm %}
+<section class="card" aria-labelledby="valeurs">
+  <h2 id="valeurs">Valeurs à confirmer par le commerce</h2>
+  <p>Le poids collecté diffère du poids déclaré. {{ merchant.name }} ({{ merchant.phone }}) doit confirmer la valeur de ces lots dans « Mes lots » avant l'émission.</p>
+  <ul>
+    {% for reservation in draft.to_confirm %}
+    <li><a href="{% url 'lots:network_lot_detail' reservation.lot_id %}">Lot {{ reservation.lot_id }}, {{ reservation.lot.description }}</a> : {{ reservation.lot.weight_kg|kg }} kg déclarés, {{ reservation.collected_weight_kg|kg }} kg collectés</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% if draft.ready %}
+<div class="table-scroll" tabindex="0" role="region" aria-labelledby="legende">
+<table>
+  <caption id="legende">Lots collectés, prêts à être attestés</caption>
+  <thead><tr><th scope="col">Lot</th><th scope="col">Collecté le</th><th scope="col">Description</th><th scope="col" class="number">Poids collecté</th><th scope="col" class="number">Valeur</th></tr></thead>
+  <tbody>
+  {% for reservation in draft.ready %}
+  <tr>
+    <th scope="row"><a href="{% url 'lots:network_lot_detail' reservation.lot_id %}">{{ reservation.lot_id }}</a></th>
+    <td>{{ reservation.collected_at|date:"d/m/Y" }}</td>
+    <td>{{ reservation.lot.get_category_display }} : {{ reservation.lot.description }}</td>
+    <td class="number">{{ reservation.collected_weight_kg|kg }} kg</td>
+    <td class="number">{% if reservation.lot.confirmed_value_cents is not None %}{{ reservation.lot.confirmed_value_euros|floatformat:"2g" }}{% else %}{{ reservation.lot.declared_value_euros|floatformat:"2g" }}{% endif %} €</td>
+  </tr>
+  {% endfor %}
+  </tbody>
+  <tfoot><tr><th scope="row" colspan="3">Total : {{ draft.ready|length }} lot{{ draft.ready|length|pluralize }}</th><td class="number"><strong>{{ draft.total_weight_kg|kg }} kg</strong></td><td class="number"><strong>{{ draft.total_value_euros|floatformat:"2g" }} €</strong></td></tr></tfoot>
+</table>
+</div>
+{% elif not draft.to_confirm %}
+<p role="status">Aucun lot collecté à attester sur cette période. Les lots déjà repris dans une attestation n'apparaissent pas.</p>
+{% endif %}
+{% if draft.can_be_issued %}
+<form method="post" action="{% url 'certificates:issue' %}">
+  {% csrf_token %}
+  {% for field in form %}{{ field.as_hidden }}{% endfor %}
+  <p class="helptext">Une attestation émise ne peut plus être modifiée, seulement annulée et remplacée.</p>
+  <button type="submit">Émettre l'attestation</button>
+</form>
+{% endif %}
+{% endwith %}
+{% endif %}
+{% endblock %}

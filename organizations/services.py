@@ -15,6 +15,8 @@ def register_organization(organization: Organization, *, email, password, first_
     organization.status = OrganizationStatus.PENDING
     if organization.type != OrganizationType.CHARITY:
         organization.cold_transport = ColdTransport.NONE
+    if organization.type != OrganizationType.MERCHANT:
+        organization.legal_form = ""
     organization.save()
     user = User.objects.create_user(
         email=email,

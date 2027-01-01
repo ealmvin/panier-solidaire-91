@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+{% block title %}Confirmer la valeur{% endblock %}
+{% block content %}
+<p><a href="{% url 'lots:merchant_lot_detail' lot.pk %}">← {{ lot.description }}</a></p>
+<h1>Confirmer la valeur du lot</h1>
+<p>{{ reservation.charity.name }} a collecté un poids différent de celui que vous aviez déclaré. La valeur proposée est calculée en proportion : vous pouvez la corriger, car vous seul en êtes responsable.</p>
+<dl class="summary">
+  <dt>Poids déclaré</dt><dd>{{ lot.weight_kg.normalize }} kg</dd>
+  <dt>Poids collecté</dt><dd>{{ reservation.collected_weight_kg.normalize }} kg</dd>
+  <dt>Valeur déclarée</dt><dd>{{ lot.declared_value_euros|floatformat:2 }} €</dd>
+</dl>
+<form method="post" novalidate>
+  {% csrf_token %}
+  {{ form.non_field_errors }}
+  {% include "includes/field.html" with field=form.value %}
+  <button type="submit">Confirmer cette valeur</button>
+</form>
+{% endblock %}

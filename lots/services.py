@@ -215,12 +215,51 @@ def collect_reservation(reservation: Reservation, user, weight_kg: Decimal) -> R
     return current
 
 
+class ValueConfirmationError(Exception):
+    """Valeur non modifiable ; le message est affiché tel quel au commerce."""
+
+
+@transaction.atomic
+def confirm_lot_value(lot: Lot, user, value_cents: int) -> Lot:
+    """F-10 : le commerce, seul responsable de la valeur, la confirme après un écart de poids (RG-09).
+
+    Il peut corriger sa réponse tant que le lot ne figure pas dans une attestation émise.
+    """
+    locked = Lot.objects.select_for_update().get(pk=lot.pk)
+    if user.organization_id is None or locked.merchant_id != user.organization_id:
+        raise ValueConfirmationError("Seul le commerce qui a donné ce lot peut confirmer sa valeur.")
+    reservation = locked.reservations.filter(status=ReservationStatus.COMPLETED).first()
+    if reservation is None or reservation.collected_weight_kg == locked.weight_kg:
+        raise ValueConfirmationError("La valeur de ce lot n'est pas à confirmer.")
+    if locked.certificate_lines.filter(certificate__status="ISSUED").exists():
+        raise ValueConfirmationError("Ce lot figure déjà dans une attestation : contactez la coordination.")
+    locked.confirmed_value_cents = value_cents
+    locked.value_confirmed_at = timezone.now()
+    locked.value_confirmed_by = user
+    locked.save(update_fields=["confirmed_value_cents", "value_confirmed_at", "value_confirmed_by", "updated_at"])
+    return locked
+
+
+def collected_reservations(merchant, date_from: date, date_to: date):
+    """F-10 : collectes confirmées d'un commerce sur une période, bornes comprises."""
+    return (
+        Reservation.objects.filter(
+            status=ReservationStatus.COMPLETED,
+            lot__status=LotStatus.COLLECTED,
+            lot__merchant=merchant,
+            collected_at__date__range=(date_from, date_to),
+        )
+        .select_related("lot")
+        .order_by("collected_at", "pk")
+    )
+
+
 CURRENT_RESERVATION_STATUSES = (ReservationStatus.ACTIVE, ReservationStatus.COMPLETED)
 
 
 def with_current_reservation(lots):
     """Attache à chaque lot sa réservation en cours ou honorée (`current_reservations`, 0 ou 1 élément)."""
-    current = Reservation.objects.filter(status__in=CURRENT_RESERVATION_STATUSES).select_related("charity")
+    current = Reservation.objects.filter(status__in=CURRENT_RESERVATION_STATUSES).select_related("charity", "lot")
     return lots.prefetch_related(Prefetch("reservations", queryset=current, to_attr="current_reservations"))
 
 

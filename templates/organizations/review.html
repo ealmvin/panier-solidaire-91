@@ -6,6 +6,7 @@
 <dl class="summary">
   <dt>Type</dt><dd>{{ organization.get_type_display }}</dd>
   <dt>RNA ou SIRET</dt><dd>{{ organization.registration_number|default:"Non renseigné" }}</dd>
+  {% if organization.type == "MERCHANT" %}<dt>Forme juridique</dt><dd>{{ organization.legal_form|default:"Non renseignée" }}</dd>{% endif %}
   <dt>Statut</dt><dd>{{ organization.get_status_display }}</dd>
   <dt>Adresse</dt><dd>{{ organization.address }}, {{ organization.postal_code }} {{ organization.city }}</dd>
   <dt>Téléphone</dt><dd>{{ organization.phone }}</dd>
@@ -14,6 +15,7 @@
   {% for member in members %}<dt>Contact</dt><dd>{{ member.get_full_name }} – {{ member.email }}{% if member.phone %} – {{ member.phone }}{% endif %}</dd>{% endfor %}
   {% if organization.reviewed_at %}<dt>Traitée</dt><dd>le {{ organization.reviewed_at|date:"j F Y à H:i" }} par {{ organization.reviewed_by.get_full_name|default:organization.reviewed_by.email }}</dd>{% endif %}
 </dl>
+{% if organization.type == "MERCHANT" %}<p><a href="{% url 'organizations:donor_identity' organization.pk %}">Modifier la fiche du commerce</a></p>{% endif %}
 {% if organization.status == "PENDING" %}
 <form method="post" novalidate>
   {% csrf_token %}

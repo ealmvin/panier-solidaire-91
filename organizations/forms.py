@@ -17,6 +17,18 @@ SIRET_PATTERN = re.compile(r"\d{14}", re.ASCII)
 RNA_PATTERN = re.compile(r"W\d[\dAB]\d{7}", re.ASCII)
 
 
+def clean_organization_number(value: str, organization_type: str) -> str:
+    """Contrôle le format seulement : la coordination vérifie que la structure existe."""
+    number = re.sub(r"[\s.\-]", "", value).upper()
+    if SIRET_PATTERN.fullmatch(number):
+        return number
+    if organization_type == OrganizationType.MERCHANT:
+        raise forms.ValidationError("Le SIRET d'un commerce compte 14 chiffres.")
+    if not RNA_PATTERN.fullmatch(number):
+        raise forms.ValidationError("Saisissez un RNA (W suivi de 9 chiffres) ou un SIRET (14 chiffres).")
+    return number
+
+
 class RegistrationForm(forms.ModelForm):
     """F-13 : demande d'inscription d'une structure par un visiteur."""
 
@@ -26,6 +38,12 @@ class RegistrationForm(forms.ModelForm):
         max_length=30,
         help_text="Commerce : SIRET (14 chiffres). Association : RNA (W suivi de 9 chiffres) ou SIRET.",
         error_messages={"required": "Indiquez votre numéro : la coordination s'en sert pour vérifier votre structure."},
+    )
+    legal_form = forms.CharField(
+        label="Forme juridique",
+        max_length=60,
+        required=False,
+        help_text="Commerces uniquement, pour l'attestation de don. Par exemple : SARL, SAS, entreprise individuelle.",
     )
     cold_transport = forms.ChoiceField(
         label="Comment transportez-vous les produits froids ?",
@@ -54,7 +72,17 @@ class RegistrationForm(forms.ModelForm):
 
     class Meta:
         model = Organization
-        fields = ["type", "name", "registration_number", "address", "postal_code", "city", "phone", "cold_transport"]
+        fields = [
+            "type",
+            "name",
+            "registration_number",
+            "legal_form",
+            "address",
+            "postal_code",
+            "city",
+            "phone",
+            "cold_transport",
+        ]
         labels = {"name": "Nom du commerce ou de l'association"}
 
     def __init__(self, *args, **kwargs):
@@ -68,15 +96,7 @@ class RegistrationForm(forms.ModelForm):
         self.fields["phone"].widget.attrs.update(type="tel", autocomplete="tel")
 
     def clean_registration_number(self):
-        """Contrôle le format seulement : la coordination vérifie que la structure existe."""
-        number = re.sub(r"[\s.\-]", "", self.cleaned_data["registration_number"]).upper()
-        if SIRET_PATTERN.fullmatch(number):
-            return number
-        if self.cleaned_data.get("type") == OrganizationType.MERCHANT:
-            raise forms.ValidationError("Le SIRET d'un commerce compte 14 chiffres.")
-        if not RNA_PATTERN.fullmatch(number):
-            raise forms.ValidationError("Saisissez un RNA (W suivi de 9 chiffres) ou un SIRET (14 chiffres).")
-        return number
+        return clean_organization_number(self.cleaned_data["registration_number"], self.cleaned_data.get("type"))
 
     def clean_email(self):
         email = self.cleaned_data["email"].lower()
@@ -88,6 +108,8 @@ class RegistrationForm(forms.ModelForm):
         cleaned = super().clean()
         if cleaned.get("type") == OrganizationType.CHARITY and cleaned.get("cold_transport") == "":
             self.add_error("cold_transport", "Indiquez comment vous transportez les produits froids.")
+        if cleaned.get("type") == OrganizationType.MERCHANT and not cleaned.get("legal_form"):
+            self.add_error("legal_form", "Indiquez la forme juridique de votre commerce.")
         p1, p2 = cleaned.get("password1"), cleaned.get("password2")
         if p1 and p2 and p1 != p2:
             self.add_error("password2", "Les deux mots de passe ne correspondent pas.")
@@ -98,6 +120,26 @@ class RegistrationForm(forms.ModelForm):
             except forms.ValidationError as error:
                 self.add_error("password1", error)
         return cleaned
+
+
+class DonorIdentityForm(forms.ModelForm):
+    """F-10 : mentions du commerce imprimées sur l'attestation, complétées par la coordination."""
+
+    registration_number = forms.CharField(label="SIRET", max_length=30, help_text="14 chiffres.")
+    legal_form = forms.CharField(
+        label="Forme juridique", max_length=60, help_text="Par exemple : SARL, SAS, entreprise individuelle."
+    )
+
+    class Meta:
+        model = Organization
+        fields = ["name", "legal_form", "registration_number", "address", "postal_code", "city"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["postal_code"].validators.append(postal_code_validator)
+
+    def clean_registration_number(self):
+        return clean_organization_number(self.cleaned_data["registration_number"], OrganizationType.MERCHANT)
 
 
 class ReviewForm(forms.Form):

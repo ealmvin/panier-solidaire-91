@@ -26,7 +26,8 @@ class LotWhatForm(forms.Form):
         min_value=Decimal("0"),
         max_digits=9,
         decimal_places=2,
-        help_text="Valeur des produits donnés, reprise dans l'attestation de don.",
+        help_text="Coût de revient des produits (hors marge), et non leur prix de vente. "
+        "Cette valeur est reprise dans l'attestation de don.",
     )
 
     def __init__(self, *args, **kwargs):
@@ -74,6 +75,20 @@ class CollectForm(forms.Form):
         localize=True,
         widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
         help_text="Prérempli avec le poids estimé par le commerce : corrigez-le si besoin.",
+    )
+
+
+class ConfirmValueForm(forms.Form):
+    """F-10 : valeur confirmée par le commerce après un écart de poids."""
+
+    value = forms.DecimalField(
+        label="Valeur à attester (€)",
+        min_value=Decimal("0"),
+        max_digits=9,
+        decimal_places=2,
+        localize=True,
+        widget=forms.TextInput(attrs={"inputmode": "decimal", "autocomplete": "off"}),
+        help_text="Coût de revient des produits (hors marge), et non leur prix de vente.",
     )
 
 

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% load certificate_format %}
+{% block title %}Attestation {{ certificate.number }}{% endblock %}
+{% block content %}
+<p><a href="{% url 'certificates:list' %}">← Attestations de don</a></p>
+<h1>Attestation {{ certificate.number }}</h1>
+<p><span class="badge badge-{{ certificate.status }}">{{ certificate.get_status_display }}</span></p>
+{% if certificate.status == "CANCELLED" %}
+<section class="card" aria-labelledby="annulation">
+  <h2 id="annulation">Attestation annulée</h2>
+  <p>Le {{ certificate.cancelled_at|date:"j F Y à H:i" }} par {{ certificate.cancelled_by.get_full_name|default:certificate.cancelled_by.email }}. Motif : {{ certificate.cancellation_reason }}</p>
+  {% if certificate.replaced_by_id %}
+  <p><a href="{% url 'certificates:detail' certificate.replaced_by_id %}">Voir l'attestation qui la remplace</a></p>
+  {% else %}
+  <p><a class="button" href="{% url 'certificates:issue' %}?merchant={{ certificate.merchant_id }}&amp;period_start={{ certificate.period_start|date:'Y-m-d' }}&amp;period_end={{ certificate.period_end|date:'Y-m-d' }}">Préparer la nouvelle attestation</a></p>
+  {% endif %}
+</section>
+{% endif %}
+<dl class="summary">
+  <dt>Commerce</dt><dd>{{ certificate.merchant.name }}</dd>
+  <dt>Période</dt><dd>du {{ certificate.period_start|long_date }} au {{ certificate.period_end|long_date }}</dd>
+  <dt>Valeur</dt><dd>{{ certificate.total_value_euros|floatformat:"2g" }} €</dd>
+  <dt>Poids</dt><dd>{{ certificate.total_weight_kg|kg }} kg</dd>
+  <dt>Émise</dt><dd>le {{ certificate.issued_at|date:"j F Y à H:i" }} par {{ certificate.issued_by.get_full_name|default:certificate.issued_by.email }}</dd>
+  {% for old in replaces %}<dt>Remplace</dt><dd><a href="{% url 'certificates:detail' old.pk %}">{{ old.number }}</a></dd>{% endfor %}
+  <dt>Empreinte</dt><dd class="hash">{{ certificate.pdf_sha256 }}</dd>
+</dl>
+<p><a class="button" href="{% url 'certificates:download' certificate.pk %}">Télécharger le PDF</a></p>
+<h2>Lots attestés</h2>
+<ul>
+  {% for line in lines %}
+  <li>Lot {{ line.lot_id }}, {{ line.description }} : {{ line.quantity_label }}, {{ line.weight_kg|kg }} kg, {{ line.value_euros|floatformat:"2g" }} €, collecté le {{ line.collected_at|date:"j F Y" }}</li>
+  {% endfor %}
+</ul>
+{% if certificate.status == "ISSUED" %}
+<h2>Corriger une erreur</h2>
+<p>Annulez cette attestation, puis émettez-en une nouvelle. Pensez à prévenir le commerce, qui ne doit plus utiliser l'ancienne.</p>
+<form method="post" action="{% url 'certificates:cancel' certificate.pk %}" novalidate>
+  {% csrf_token %}
+  {% include "includes/field.html" with field=form.reason %}
+  <button type="submit" class="danger">Annuler l'attestation</button>
+</form>
+{% endif %}
+{% endblock %}

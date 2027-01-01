@@ -15,6 +15,7 @@ def payload(**overrides):
         "type": "MERCHANT",
         "name": "Boulangerie Ferrier",
         "registration_number": "123 456 789 00012",
+        "legal_form": "SARL",
         "address": "12 rue de la République",
         "postal_code": "91100",
         "city": "Corbeil-Essonnes",
@@ -45,6 +46,7 @@ def test_f13_registration_creates_pending_merchant_and_user(client, coordinator)
     assert org.status == OrganizationStatus.PENDING
     assert org.type == "MERCHANT"
     assert org.registration_number == "12345678900012"
+    assert org.legal_form == "SARL"
     user = User.objects.get(organization=org)
     assert user.role == "MERCHANT"
     assert user.email == "claire@boulangerie-ferrier.fr"
@@ -96,6 +98,7 @@ def test_f13_no_cold_transport_is_preselected(client):
         ("registration_number", ""),
         ("registration_number", "1234567890001"),
         ("registration_number", "W913001234"),
+        ("legal_form", ""),
         ("password2", "autre-mot-de-passe-91"),
         ("password1", "court"),
         ("consent", ""),
@@ -135,3 +138,9 @@ def test_f13_duplicate_email_is_refused(client, make_user, merchant_org):
     response = client.post(URL, payload())
     assert response.status_code == 200
     assert "existe déjà" in response.content.decode()
+
+
+@pytest.mark.django_db
+def test_f13_charity_has_no_legal_form(client):
+    client.post(URL, payload(type="CHARITY", cold_transport="NONE", legal_form="SARL"))
+    assert Organization.objects.get().legal_form == ""

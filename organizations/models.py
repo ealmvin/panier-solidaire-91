@@ -29,6 +29,8 @@ class Organization(models.Model):
     name = models.CharField("nom", max_length=150)
     # Vide seulement pour les structures inscrites avant l'ajout du numéro.
     registration_number = models.CharField("numéro RNA ou SIRET", max_length=14, blank=True)
+    # Commerce uniquement : mention obligatoire de l'attestation de don (F-10).
+    legal_form = models.CharField("forme juridique", max_length=60, blank=True)
     status = models.CharField(
         "statut", max_length=10, choices=OrganizationStatus.choices, default=OrganizationStatus.PENDING
     )
@@ -66,3 +68,9 @@ class Organization(models.Model):
     @property
     def is_approved(self) -> bool:
         return self.status == OrganizationStatus.APPROVED
+
+    @property
+    def siren(self) -> str:
+        """Les 9 premiers chiffres du SIRET ; vide pour un RNA ou un numéro absent."""
+        number = self.registration_number
+        return number[:9] if len(number) == 14 and number.isdigit() else ""

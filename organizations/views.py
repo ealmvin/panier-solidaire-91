@@ -1,12 +1,13 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_not_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from accounts.access import roles_allowed
 from accounts.models import Role
 
-from .forms import RegistrationForm, ReviewForm
-from .models import Organization, OrganizationStatus
+from .forms import DonorIdentityForm, RegistrationForm, ReviewForm
+from .models import Organization, OrganizationStatus, OrganizationType
 from .services import AlreadyReviewed, register_organization, review_organization
 
 
@@ -65,3 +66,18 @@ def review(request, pk):
     return render(
         request, "organizations/review.html", {"organization": organization, "members": members, "form": form}
     )
+
+
+@roles_allowed(Role.COORDINATOR)
+def donor_identity(request, pk):
+    """F-10 : compléter les mentions d'un commerce, puis revenir à l'attestation en préparation."""
+    organization = get_object_or_404(Organization, pk=pk, type=OrganizationType.MERCHANT)
+    form = DonorIdentityForm(request.POST or None, instance=organization)
+    if request.method == "POST" and form.is_valid():
+        form.save()
+        messages.success(request, f"Fiche de {organization.name} mise à jour.")
+        back = request.GET.get("next", "")
+        if url_has_allowed_host_and_scheme(back, allowed_hosts={request.get_host()}, require_https=request.is_secure()):
+            return redirect(back)
+        return redirect("organizations:review", pk=pk)
+    return render(request, "organizations/donor_identity.html", {"form": form, "organization": organization})

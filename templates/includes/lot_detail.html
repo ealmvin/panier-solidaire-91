@@ -4,6 +4,7 @@
   <dt>Quantité</dt><dd>{{ lot.quantity }} {{ lot.get_unit_display }}</dd>
   <dt>Poids estimé</dt><dd>{{ lot.weight_kg.normalize }} kg</dd>
   <dt>Valeur déclarée</dt><dd>{{ lot.declared_value_euros|floatformat:2 }} €</dd>
+  {% if lot.confirmed_value_cents is not None %}<dt>Valeur confirmée</dt><dd>{{ lot.confirmed_value_euros|floatformat:2 }} €</dd>{% endif %}
   <dt>Conservation</dt><dd>{{ lot.get_storage_type_display }}</dd>
   <dt>{% if lot.expiry_type == "USE_BY" %}DLC{% else %}DDM{% endif %}</dt><dd>{{ lot.expiry_date|date:"j F Y" }}</dd>
   <dt>Retrait</dt><dd>du {{ lot.pickup_start|date:"j F à H:i" }} au {{ lot.pickup_end|date:"j F à H:i" }}</dd>
