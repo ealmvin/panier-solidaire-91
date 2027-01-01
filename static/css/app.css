@@ -25,7 +25,9 @@ body { margin: 0; }
 main { max-width: 42rem; margin: 0 auto; padding: 1rem; }
 h1 { font-size: 1.5rem; margin-top: 0.5rem; }
 a { color: var(--green-dark); }
-:focus-visible { outline: 3px solid #f2a900; outline-offset: 2px; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 2px; }
+.site-header :focus-visible { outline-color: #fff; }
+.skip-link:focus { outline-offset: -3px; }
 .messages p { padding: 0.75rem; border-left: 4px solid var(--green); background: #fff; }
 .message-error { border-color: var(--danger) !important; }
 form p, .field { margin: 0 0 1rem; }
