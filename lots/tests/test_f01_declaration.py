@@ -189,3 +189,11 @@ def test_f01_summary_uses_decimal_comma(client, merchant):
     client.post(reverse("lots:declare_step", args=[2]), data[2])
     content = client.get(reverse("lots:declare_step", args=[3])).content.decode()
     assert "7,5 kg · 45,50 €" in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("step", [0, 4])
+def test_f01_unknown_step_is_not_found(client, merchant, step):
+    """B-07 : /commerce/lots/nouveau/0/ provoquait une erreur 500 (KeyError)."""
+    client.force_login(merchant)
+    assert client.get(reverse("lots:declare_step", args=[step])).status_code == 404
