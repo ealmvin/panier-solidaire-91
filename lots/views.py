@@ -2,6 +2,7 @@ from decimal import Decimal
 
 from django.contrib import messages
 from django.core.paginator import Paginator
+from django.http import Http404
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils.formats import number_format
 from django.views.decorators.http import require_POST
@@ -39,6 +40,8 @@ def _bound_step(draft: dict, step: int):
 @roles_allowed(Role.MERCHANT, approved_organization=True)
 def declare(request, step=1):
     """F-01 / UC-COM-01 : déclarer un lot en trois écrans, préremplis depuis le dernier lot."""
+    if step not in STEPS:  # B-07 : l'adresse accepte tout entier
+        raise Http404("Étape inconnue")
     draft = _draft(request)
     if step == 1 and request.method == "GET" and "reprendre" not in request.GET:
         draft = {}
