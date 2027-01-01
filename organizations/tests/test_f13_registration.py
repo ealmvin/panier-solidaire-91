@@ -1,5 +1,7 @@
 """F-13 / US-01 : un commerce demande son inscription en ligne."""
 
+import re
+
 import pytest
 from django.core import mail
 from django.urls import reverse
@@ -144,3 +146,11 @@ def test_f13_duplicate_email_is_refused(client, make_user, merchant_org):
 def test_f13_charity_has_no_legal_form(client):
     client.post(URL, payload(type="CHARITY", cold_transport="NONE", legal_form="SARL"))
     assert Organization.objects.get().legal_form == ""
+
+
+@pytest.mark.django_db
+def test_f13_phone_opens_the_numeric_keypad(client):
+    """B-05 : l'attribut type était écrit deux fois, et le navigateur ne garde que le premier (« text »)."""
+    content = client.get(URL).content.decode()
+    tag = re.search(r'<input[^>]*name="phone"[^>]*>', content).group()
+    assert re.findall(r'\btype="(\w+)"', tag) == ["tel"]
