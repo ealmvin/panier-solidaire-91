@@ -93,7 +93,9 @@ class RegistrationForm(forms.ModelForm):
         self.fields["phone"].validators.append(phone_validator)
         self.fields["email"].widget.attrs["autocomplete"] = "email"
         self.fields["postal_code"].widget.attrs.update(inputmode="numeric", autocomplete="postal-code")
-        self.fields["phone"].widget.attrs.update(type="tel", autocomplete="tel")
+        # B-05 : input_type, et non attrs, sinon l'attribut type est écrit deux fois.
+        self.fields["phone"].widget.input_type = "tel"
+        self.fields["phone"].widget.attrs["autocomplete"] = "tel"
 
     def clean_registration_number(self):
         return clean_organization_number(self.cleaned_data["registration_number"], self.cleaned_data.get("type"))
