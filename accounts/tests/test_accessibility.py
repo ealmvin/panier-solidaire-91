@@ -20,3 +20,31 @@ def test_t03_narrow_screen_keeps_content_inside(client, coordinator, merchant):
     content = client.get(reverse("organizations:pending_list")).content.decode()
     assert re.search(r'class="table-scroll"[^>]*>\s*<table', content)
     assert "overflow-wrap: anywhere" in re.search(r"dl\.summary dd \{([^}]*)\}", CSS).group(1)
+
+
+def _luminance(color):
+    channels = [int(color[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in channels)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+def _contrast(a, b):
+    high, low = sorted((_luminance(a), _luminance(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def _outline_color(selector):
+    declaration = re.search(rf"^{re.escape(selector)} \{{[^}}]*outline[^:]*:[^;}}]*?(#\w+|var\(--\w+\))", CSS, re.M)
+    color = declaration.group(1)
+    if color.startswith("var"):
+        color = re.search(rf"{color[4:-1]}: (#\w+)", CSS).group(1)
+    return color if len(color) == 7 else "#" + "".join(c * 2 for c in color[1:])
+
+
+@pytest.mark.parametrize(
+    ("selector", "background"),
+    [(":focus-visible", "#ffffff"), (":focus-visible", "#f7f7f4"), (".site-header :focus-visible", "#1f6f43")],
+)
+def test_t03_focus_ring_is_visible(selector, background):
+    """B-10 : le contour jaune du focus n'avait que 2:1 de contraste sur fond clair, il en faut 3 (RGAA 10.7)."""
+    assert _contrast(_outline_color(selector), background) >= 3
