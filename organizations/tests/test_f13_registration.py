@@ -154,3 +154,16 @@ def test_f13_phone_opens_the_numeric_keypad(client):
     content = client.get(URL).content.decode()
     tag = re.search(r'<input[^>]*name="phone"[^>]*>', content).group()
     assert re.findall(r'\btype="(\w+)"', tag) == ["tel"]
+
+
+@pytest.mark.django_db(transaction=True)
+def test_f13_registration_survives_mail_failure(client, coordinator, monkeypatch):
+    """B-08 : serveur d'e-mail en panne, la structure était créée mais le visiteur voyait une erreur 500."""
+
+    def broken(*args, **kwargs):
+        raise ConnectionRefusedError
+
+    monkeypatch.setattr("notifications.services.send_mail", broken)
+    response = client.post(URL, payload())
+    assert response.status_code == 302
+    assert Organization.objects.get().status == OrganizationStatus.PENDING
