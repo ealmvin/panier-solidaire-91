@@ -48,3 +48,18 @@ def _outline_color(selector):
 def test_t03_focus_ring_is_visible(selector, background):
     """B-10 : le contour jaune du focus n'avait que 2:1 de contraste sur fond clair, il en faut 3 (RGAA 10.7)."""
     assert _contrast(_outline_color(selector), background) >= 3
+
+
+@pytest.mark.django_db
+def test_t03_login_errors_are_linked_and_true(client, merchant):
+    """B-11 : erreurs de connexion non reliées aux champs, et message qui disait l'e-mail sensible à la casse."""
+    url = reverse("accounts:login")
+    empty = client.post(url, {"username": "", "password": ""}).content.decode()
+    for name in ("username", "password"):
+        tag = re.search(rf'<input[^>]*name="{name}"[^>]*>', empty).group()
+        assert 'aria-invalid="true"' in tag
+        assert f'aria-describedby="id_{name}_error"' in tag
+        assert f'id="id_{name}_error"' in empty
+    wrong = client.post(url, {"username": merchant.email, "password": "faux"}).content.decode()
+    assert "sensible à la casse" not in wrong
+    assert "Adresse e-mail ou mot de passe incorrect." in wrong
