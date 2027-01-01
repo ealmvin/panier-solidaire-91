@@ -107,6 +107,7 @@ STORAGES = {
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 EMAIL_BACKEND = os.environ.get("DJANGO_EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
+EMAIL_TIMEOUT = 10  # secondes : l'envoi est synchrone, la page ne doit pas attendre un serveur muet (B-08)
 DEFAULT_FROM_EMAIL = os.environ.get("DJANGO_DEFAULT_FROM_EMAIL", "ne-pas-repondre@panier-solidaire-91.fr")
 
 # Mentions de l'association sur l'attestation de don (F-10). Le numéro et l'adresse n'ont pas de valeur
