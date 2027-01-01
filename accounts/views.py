@@ -2,6 +2,7 @@ from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
 
 from .access import roles_allowed
+from .forms import LoginForm
 from .models import Role
 
 HOME_BY_ROLE = {
@@ -12,6 +13,7 @@ HOME_BY_ROLE = {
 
 
 class LoginView(auth_views.LoginView):
+    form_class = LoginForm
     template_name = "accounts/login.html"
     redirect_authenticated_user = True
 

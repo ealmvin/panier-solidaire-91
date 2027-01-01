@@ -15,14 +15,16 @@
 {% endif %}
 {% if recent %}
 <h2>Dernières décisions</h2>
+<div class="table-scroll" tabindex="0" role="region" aria-labelledby="legende">
 <table>
-  <caption>Les dix dernières inscriptions traitées</caption>
+  <caption id="legende">Les dix dernières inscriptions traitées</caption>
   <thead><tr><th scope="col">Structure</th><th scope="col">Décision</th><th scope="col">Par</th><th scope="col">Le</th></tr></thead>
   <tbody>
   {% for org in recent %}
-  <tr><td>{{ org.name }}</td><td>{{ org.get_status_display }}</td><td>{{ org.reviewed_by.get_full_name|default:org.reviewed_by.email }}</td><td>{{ org.reviewed_at|date:"j/m/Y H:i" }}</td></tr>
+  <tr><td>{{ org.name }}</td><td>{{ org.get_status_display }}</td><td>{{ org.reviewed_by.get_full_name|default:org.reviewed_by.email }}</td><td>{{ org.reviewed_at|date:"d/m/Y H:i" }}</td></tr>
   {% endfor %}
   </tbody>
 </table>
+</div>
 {% endif %}
 {% endblock %}

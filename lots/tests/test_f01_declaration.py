@@ -177,3 +177,23 @@ def test_f01_summary_keeps_celsius_unit(client, merchant):
     client.post(reverse("lots:declare_step", args=[2]), data[2])
     content = client.get(reverse("lots:declare_step", args=[3])).content.decode()
     assert "réfrigérée (0 à 4 °C)" in content
+
+
+@pytest.mark.django_db
+def test_f01_summary_uses_decimal_comma(client, merchant):
+    """B-06 : le récapitulatif affichait « 7.5 kg » et un prix avec un point, à l'anglaise."""
+    client.force_login(merchant)
+    data = step_data({1: {"weight_kg": "7.500", "declared_value": "45.5"}})
+    client.get(reverse("lots:declare"))
+    client.post(reverse("lots:declare"), data[1])
+    client.post(reverse("lots:declare_step", args=[2]), data[2])
+    content = client.get(reverse("lots:declare_step", args=[3])).content.decode()
+    assert "7,5 kg · 45,50 €" in content
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("step", [0, 4])
+def test_f01_unknown_step_is_not_found(client, merchant, step):
+    """B-07 : /commerce/lots/nouveau/0/ provoquait une erreur 500 (KeyError)."""
+    client.force_login(merchant)
+    assert client.get(reverse("lots:declare_step", args=[step])).status_code == 404

@@ -3,7 +3,9 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}Accueil{% endblock %} – Le Panier Solidaire 91</title>
+  <title>{% if form.errors %}Erreur : {% endif %}{% block title %}Accueil{% endblock %} – Le Panier Solidaire 91</title>
+  <meta name="description" content="Le Panier Solidaire 91 met en relation les commerces et les associations de l'Essonne pour donner les invendus alimentaires.">
+  <link rel="icon" href="{% static 'icon.svg' %}" type="image/svg+xml">
   <link rel="stylesheet" href="{% static 'css/app.css' %}">
   <link rel="manifest" href="{% static 'manifest.webmanifest' %}">
   <meta name="theme-color" content="#1f6f43">

@@ -6,10 +6,11 @@
 {% if summary %}
 <section class="card" aria-labelledby="recap">
   <h2 id="recap">Récapitulatif</h2>
-  <p>{{ summary.category }} : {{ summary.what }} <a href="{% url 'lots:declare' %}?reprendre">Modifier</a></p>
-  <p>Conservation {{ summary.storage }} · {{ summary.expiry }} <a href="{% url 'lots:declare_step' 2 %}">Modifier</a></p>
+  <p>{{ summary.category }} : {{ summary.what }} <a href="{% url 'lots:declare' %}?reprendre">Modifier<span class="visually-hidden"> la nature et la quantité</span></a></p>
+  <p>Conservation {{ summary.storage }} · {{ summary.expiry }} <a href="{% url 'lots:declare_step' 2 %}">Modifier<span class="visually-hidden"> la conservation</span></a></p>
 </section>
 {% endif %}
+{% include "includes/required_note.html" %}
 <form method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}

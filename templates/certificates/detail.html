@@ -35,6 +35,7 @@
 {% if certificate.status == "ISSUED" %}
 <h2>Corriger une erreur</h2>
 <p>Annulez cette attestation, puis émettez-en une nouvelle. Pensez à prévenir le commerce, qui ne doit plus utiliser l'ancienne.</p>
+{% include "includes/required_note.html" with single=True %}
 <form method="post" action="{% url 'certificates:cancel' certificate.pk %}" novalidate>
   {% csrf_token %}
   {% include "includes/field.html" with field=form.reason %}

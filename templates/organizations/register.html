@@ -3,6 +3,7 @@
 {% block content %}
 <h1>Rejoindre le réseau</h1>
 <p>Commerces et associations de l'Essonne : remplissez ce formulaire, la coordination valide votre inscription sous 48 heures ouvrées.</p>
+{% include "includes/required_note.html" with optional=True %}
 <form method="post" novalidate>
   {% csrf_token %}
   {{ form.non_field_errors }}

@@ -5,6 +5,7 @@
 {% block content %}
 <p><a href="{% url 'certificates:list' %}">← Attestations de don</a></p>
 <h1>Produire une attestation</h1>
+{% include "includes/required_note.html" %}
 <form method="get" class="filters" novalidate>
   {{ form.non_field_errors }}
   {% for field in form %}{% include "includes/field.html" %}{% endfor %}
